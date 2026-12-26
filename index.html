@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Creativity &amp; AI · Living network meta-analysis</title>
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<a class="skip" href="#pooled">Skip to results</a>
+<header id="home">
+<h1>Creativity &amp; AI</h1>
+<p class="subtitle">A living network meta-analysis of creative performance</p>
+<p id="notice">Exploratory research update, not peer reviewed.<span>New literature searches have not started.</span></p>
+<p class="intro">How creative are people working with AI, people working alone and AI on its own? We compare ideas, solutions and finished work rated for qualities such as originality, usefulness and elaboration.</p>
+<svg class="emblem" viewBox="0 0 270 155" aria-hidden="true">
+<g stroke-linejoin="round" stroke-linecap="round">
+<path d="M28 95Q19 80 26 58T64 36Q86 17 109 40L134 67L167 39Q198 16 221 43Q254 58 241 91Q233 119 192 119L74 120Q37 121 28 95Z" fill="#ebf5f8"/>
+<path d="M93 125H177M105 135H165" stroke="#7fb2c7" stroke-width="3"/>
+<g transform="translate(72 77) rotate(-39)">
+<path d="M-16 -26V-51Q0 -58 16 -51V-26" fill="#127c88"/>
+<path d="M-15 -25L-24 6L0 48L24 6L15 -25Z" fill="#18a2ac" stroke="#0a8995" stroke-width="2"/>
+<path d="M0 46V8M-18 -22H18" stroke="#fff5d8" stroke-width="4"/><circle cy="3" r="6" fill="#fff5d8"/>
+</g>
+<g transform="translate(199 73)" stroke="#064874" stroke-width="5">
+<path d="M-20 -40V40M0 -40V40M20 -40V40M-40 -20H40M-40 0H40M-40 20H40"/>
+<rect x="-32" y="-32" width="64" height="64" rx="9" fill="#064874"/>
+<rect x="-22" y="-22" width="44" height="44" rx="5" fill="none" stroke="#fff1d1" stroke-width="2.7"/>
+<path d="M-13 9L-6 -9L1 9M-10 2H-2M10 -9V9" stroke="#fff1d1" stroke-width="4" fill="none"/>
+</g>
+<path d="M102 115Q115 94 132 106T165 110" fill="none" stroke="#127c88" stroke-width="3"/>
+<path d="M133 31Q133 59 155 61Q133 65 133 89Q129 64 111 61Q130 57 133 31Z" fill="#f7c569" stroke="#db9324" stroke-width="1.5"/>
+<path d="M111 26V42M103 34H119M154 13V29M146 21H162" stroke="#0d8f9b" stroke-width="3"/>
+</g></svg>
+<p role="status" id="loading">Loading the research snapshot…</p>
+<noscript>This dashboard requires JavaScript.</noscript>
+<div id="totals" class="stats"></div>
+<p class="date"><span id="checkpoint"></span> &nbsp;·&nbsp; 26 Dec 2026</p>
+<nav hidden aria-label="Sections"><a href="#pooled">Results</a><a href="#trend">Trend</a><a href="#network">Network</a><a href="#forest">Forest</a><a href="#moderator">Moderators</a><a href="#bias">Funnel</a><a href="#studies">Reports</a><a href="#sensitivity">Sensitivity</a><a href="#methods">Methods</a></nav>
+</header>
+<main hidden>
+<div id="filters">
+<div class="compact"><span id="context"></span><button id="edit" aria-expanded="false" aria-controls="selectors">Filters</button></div>
+<div id="selectors">
+<label>Evidence<select id="version"></select></label>
+<label>Model<select id="model"></select></label>
+<label>Include<select id="subset"><option value="all">All effect sizes</option><option value="three">Three conditions only</option></select></label>
+<label>Comparison<select id="edge"></select></label>
+</div>
+</div>
+<section id="pooled">
+<h2>Pooled results</h2><p class="caption" id="model-note"></p>
+<div id="results"></div><p class="caption" id="selection" aria-live="polite"></p>
+<div class="actions"><button data-csv="results">Results CSV</button><button id="reset">Reset filters</button></div>
+</section>
+<section id="trend"><h2>Cumulative evidence</h2><p class="caption" id="trend-caption"></p>
+<div id="trend-plot"></div><div id="history"></div><div class="actions"><button data-csv="history">Trend CSV</button></div>
+</section>
+<section id="network">
+<h2>Network meta-analysis</h2><p class="caption" id="network-context"></p>
+<div class="twocol"><div id="diagram"></div><div id="ranks"></div></div>
+<div id="league"></div><p id="network-note" class="note"></p>
+<div class="actions"><button data-csv="league">Comparisons CSV</button><button data-csv="rank">P-scores CSV</button><button data-csv="inputs">Network inputs CSV</button></div>
+</section>
+<section id="forest"><h2>Interactive forest plot</h2><p class="caption" id="forest-context"></p>
+<div id="estimate"></div>
+<div class="actions"><label>Sort by <select id="sort"><option value="g">Effect size</option><option value="name">Report</option><option value="v">Precision</option></select></label><button data-csv="effects">Direct effects CSV</button></div>
+<div id="forest-frame"><div id="axis"></div><div id="rows" tabindex="0" aria-label="Individual direct effects"></div><div id="diamond"></div></div>
+<p class="note">Square area reflects precision on a compressed scale. Select a row to inspect the indicator, report and network use.</p>
+</section>
+<section id="moderator"><h2>Moderator analysis</h2>
+<p id="mod-intro" class="caption"></p><div class="actions" id="mod-tools"><label>Moderator <select id="factor"></select></label><button data-csv="moderators">Levels CSV</button><button data-csv="coverage">Coverage CSV</button></div>
+<div id="mods"></div>
+</section>
+<section id="bias"><h2>Funnel plot</h2><p class="caption" id="funnel-context"></p><div id="funnel"></div><p class="note" id="funnel-note"></p></section>
+<section id="studies"><h2>Reports and sources</h2>
+<div class="actions"><input type="search" id="query" placeholder="Title, author, journal, DOI or report ID" aria-label="Search reports"><select id="scope" aria-label="Report scope"><option value="edge">Selected comparison</option><option value="all">All comparisons</option></select></div>
+<p class="caption" id="matches" aria-live="polite"></p><div id="refs" class="list" tabindex="0" aria-label="Matching reports"></div>
+<div class="actions"><button data-csv="refs">Matching reports CSV</button><button data-csv="ref_effects">Matching effects CSV</button></div>
+</section>
+<section id="sensitivity"><h2>Sensitivity analysis</h2><p class="caption" id="sensitivity-context"></p>
+<div id="scenarios"></div>
+<div class="actions"><button data-csv="scenarios">Ten scenarios CSV</button></div>
+<details><summary>High-risk sensitivity only · Erlyana &amp; Saputra</summary><p>Fixed-order tasks gave students different amounts of time with and without AI. These three paired contrasts remain outside the main evidence. These full-network estimates are independent of the filters.</p><div id="high-risk"></div><div class="actions"><button data-csv="risk">High-risk CSV</button></div></details>
+</section>
+<section id="methods"><h2>What counts as creativity?</h2>
+<p>Experiments must compare at least two conditions on a creative task and report enough information for an effect and its sampling variance. Eligible outcomes include originality, fluency, flexibility, appropriateness, elaboration and overall creativity. Speed, workload, confidence and authorship labels alone do not qualify.</p>
+<dl><dt>Human</dt><dd>People create without generative AI. Conventional tools are allowed.</dd>
+<dt>Human–AI</dt><dd>People develop ideas or outputs with AI support during generation, selection, production or revision.</dd>
+<dt>AI alone</dt><dd>AI produces the assessed work. Standard prompts are allowed, without human selection or editing of the output.</dd></dl>
+<details><summary>Effect sizes, dependence and interpretation</summary>
+<p>Positive Hedges’ <i>g</i> favours the first condition. A comparison set shares a sample, task and condition structure. Direct estimates retain observed pairs. Where possible the network uses a common SD and two independent contrasts per three-arm outcome, with a covariance term for shared arms.</p>
+<p>Multilevel models use REML with random intercepts for report, comparison set and effect, a working within-set correlation of 0.60 and report-clustered CR2 intervals. The simpler random-effects option uses a report intercept. Fixed and unweighted summaries use inverse-variance and equal weights, respectively, with report-clustered CR2 intervals. I² describes the share of total variation attributed to heterogeneity in the direct random-effects fits.</p>
+<p>The three-condition filter requires all three observed comparisons within a report and comparison set. Individual outcomes can be incomplete.</p>
+<p>The network compares Human–AI and AI alone through their human reference under consistency. Neither this contrast nor a direct Human–AI vs AI contrast estimates additive synergy.</p>
+</details>
+<details><summary>About this snapshot</summary>
+<p>The seven checkpoints trace the evidence base up to the 126-report exploration. Sensitivity fits test individual inclusion and modelling choices. These exploratory estimates are separate from any formal publication.</p>
+<p>Report codes link study-level estimates across views. We show a citation only when we could match its title and DOI. Reports without confirmed citations still contribute to the fitted estimates.</p>
+<p>Interface inspired by AutoAnalysis.</p></details>
+</section>
+</main>
+<footer>Creativity &amp; AI · Exploratory research update · 26 Dec 2026 &nbsp; <a href="#home">Back to top ↑</a></footer>
+<dialog id="detail" aria-labelledby="detail-title"><button id="close" aria-label="Close details">×</button><h2 id="detail-title"></h2><div id="detail-body"></div></dialog>
+<script src="./app.js"></script>
+</body>
+</html>
