@@ -24,18 +24,17 @@ const doi=(id,title)=>id&&/^10\.\d{4,9}\//.test(id)?`<a href="https://doi.org/${
 const entry=r=>r.doi?doi(r.doi,r.citation):r.source_url?`<a href="${esc(r.source_url)}" target="_blank" rel="noreferrer noopener">${esc(r.citation)}</a>`:esc(r.citation||r.label);
 const empty=t=>`<p class="empty">${esc(t)}</p>`;
 const label=['Human–AI vs human','AI vs human','Human–AI vs AI'];
-const edgeCodes=['HAI_H','AI_H','HAI_AI'];
 const models={network:'Network · CR2',three_level:'Multilevel · CR2',two_level:'Random effects · CR2',fixed:'Fixed effect · CR2',unweighted:'Unweighted mean · CR2'};
 const factors={mod_outcome_family:'Creativity indicator',mod_task_family:'Creative task',mod_domain_breadth:'Domain breadth',mod_design:'Study design',mod_ai_model_family3:'AI model family',mod_collaboration_family4:'Collaboration type',mod_rater_type:'Rater type'};
 const ROOT=D0;
 ROOT.history=ROOT.history.map(h=>h.id==='v35'?{...h,snapshot:'Archived v35'}:h);
 const versionNames=Object.fromEntries(ROOT.history.map(h=>[h.id,h.id==='v35'?'v35 · '+h.reports+' papers':h.id.startsWith('v')?h.id+' · '+h.reports+' papers':h.snapshot]));
 let D,ref;
-const downloads={};
+
 const lookup=v=>D.cases[v];
 const pack=(v,s,i,m,part)=>D.packages[part][lookup(v).fits[[s,i,m].join('|')][part]]||[];
 const directModel=m=>m==='network'?'three_level':m;
-const records=(v,s,i=-1)=>lookup(v).raw.map(k=>D.pool[k]).filter(r=>(s==='all'||r.three)&&(i<0||r.edge===D.edges[i]));
+const records=(v,s,i=-1)=>lookup(v).raw.map(k=>D.pool[k]).filter(r=>(i<0||r.edge===D.edges[i]));
 const direct=(v,s,i,m)=>pack(v,s,i,directModel(m),'models')[0];
 function summary(v,s,i,m){
  const z=lookup(v)[s];
@@ -46,27 +45,7 @@ function summary(v,s,i,m){
 function table(head,rows,sel=-1){
  return `<div class="gridbox"><table><thead><tr>${head.map(h=>'<th scope="col">'+h+'</th>').join('')}</tr></thead><tbody>${rows.map((r,j)=>`<tr${j===sel?' class="selected"':''}>${r.map(cell=>`<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
-function csv(name,rows){
- if(!rows?.length)return;
- const fields=[...new Set(rows.flatMap(row=>Object.keys(row)))];
- const quote=x=>{
-  let t=String(x??'').replace(/[\r\n]+/g,' ');
-  if(typeof x==='string'&&/^\s*[=+\-@]/.test(t)&&!Number.isFinite(Number(t)))t="'"+t;
-  return '"'+t.replaceAll('"','""')+'"';
- };
- const bytes='\ufeff'+[fields,...rows.map(row=>fields.map(k=>row[k]))].map(r=>r.map(quote).join(',')).join('\r\n');
- const a=document.createElement('a');
- a.download=name+'.csv';
- const url=URL.createObjectURL(new Blob([bytes],{type:'text/csv;charset=utf-8'}));
- a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
-}
-function exportsFor(key,rows,file){
- downloads[key]={rows,file:file||`creativity_${state.v}_${state.s}_${state.m}_${edgeCodes[state.i]}_${key}`};
- const b=document.querySelector(`[data-csv="${key}"]`);
- if(b)b.disabled=!rows.length;
-}
-const context=(v,s,rows)=>rows.map(x=>({version:v,subset:s,...x}));
-let state,individual=[],visible=[];
+let state,individual=[],funnelRows=[],visible=[];
 function choose(id,value){
  $(id).value=String(value);
  if($(id).value!==String(value))throw Error('Invalid selection');
@@ -74,8 +53,7 @@ function choose(id,value){
 }
 let evidenceScope='all';
 const paperOptions='<option value="all">All comparisons</option>'+options(label);
-for(const id of ['scope','review-type'])out(id,paperOptions);
-const decisions=new Map(ROOT.review.map(r=>[r.report_id,r]));
+out('scope',paperOptions);
 function scopeChange(event){
  const el=event.currentTarget,k=el.value;
  evidenceScope=k==='all'?'all':'edge';
@@ -83,36 +61,29 @@ function scopeChange(event){
  else {evidenceOverview();references()}
  if(el.id==='ev-scope')$('ev-scope').focus({preventScroll:true});
 }
-function paperSearch(event){
- const q=event.currentTarget.value;
- for(const id of ['query','review-query'])if($(id).value!==q)$(id).value=q;
- references();
-}
 const units=(n,s)=>n+' '+s+(n===1?'':'s');
 function paperCount(n,base){
  return n===base?units(n,'paper'):n+' of '+units(base,'paper');
 }
+const modelLabels={"R001":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R005":{"":{"model":"ChatGPT-4.2","detail":"ChatGPT-4.2 (authors’ label)","hai":"ChatGPT-4.2 (authors’ label)","note":"Participants used the oTree interface. The replication files do not identify the underlying model.","aliases":"oTree","locator":"Working paper, pp. 7, 27","unnamed":false},"Human-AI vs Human":{"model":"ChatGPT-4.2","detail":"ChatGPT-4.2 (authors’ label)","hai":"ChatGPT-4.2 (authors’ label)","note":"Participants used the oTree interface. The replication files do not identify the underlying model.","aliases":"oTree","locator":"Working paper, pp. 7, 27","unnamed":false}},"R007":{"":{"model":"Multiple"},"AI-only vs Human":{"model":"Multiple"}},"R008":{"":{"model":"Multiple","detail":"Stable Diffusion · RealVisXL V4.0 Lightning, AnythingXL and Cartoon Arcadia (Xeno Arcadia CX)","hai":"Stable Diffusion · RealVisXL V4.0 Lightning, AnythingXL and Cartoon Arcadia (Xeno Arcadia CX)","note":"The teacher used three checkpoints to make examples for pupils who then drew by hand.","aliases":"realvisxlV40_v40LightningBakedvae AnythingXL_xl cartoonArcadiaSDXLSD1_xenoArcadiaCX SDXL","locator":"pp. 6–7, Stage 3 and Fig. 3","unnamed":false},"Human-AI vs Human":{"model":"Multiple","detail":"Stable Diffusion · RealVisXL V4.0 Lightning, AnythingXL and Cartoon Arcadia (Xeno Arcadia CX)","hai":"Stable Diffusion · RealVisXL V4.0 Lightning, AnythingXL and Cartoon Arcadia (Xeno Arcadia CX)","note":"The teacher used three checkpoints to make examples for pupils who then drew by hand.","aliases":"realvisxlV40_v40LightningBakedvae AnythingXL_xl cartoonArcadiaSDXLSD1_xenoArcadiaCX SDXL","locator":"pp. 6–7, Stage 3 and Fig. 3","unnamed":false}},"R012":{"":{"model":"ChatGPT-3","detail":"ChatGPT-3 (authors’ label)","ai":"ChatGPT-3 (authors’ label)","note":"The authors call the story retelling system ChatGPT3. They give no model ID.","aliases":"ChatGPT3","locator":"pp. 3, 9","unnamed":false},"AI-only vs Human":{"model":"ChatGPT-3","detail":"ChatGPT-3 (authors’ label)","ai":"ChatGPT-3 (authors’ label)","note":"The authors call the story retelling system ChatGPT3. They give no model ID.","aliases":"ChatGPT3","locator":"pp. 3, 9","unnamed":false}},"R015":{"":{"model":"Multiple"},"AI-only vs Human":{"model":"Multiple"}},"R016":{"":{"model":"ChatGPT","detail":"ChatGPT · creative writing","hai":"ChatGPT · creative writing","note":"Students received high or low levels of writing support. The paper and questionnaires do not specify the version.","aliases":"","locator":"Data collection procedure, pp. 15–16 and Appendices A–C","unnamed":false},"Human-AI vs Human":{"model":"ChatGPT","detail":"ChatGPT · creative writing","hai":"ChatGPT · creative writing","note":"Students received high or low levels of writing support. The paper and questionnaires do not specify the version.","aliases":"","locator":"Data collection procedure, pp. 15–16 and Appendices A–C","unnamed":false}},"R017":{"":{"model":"Not specified","detail":"Text-to-image system · urban furniture design","hai":"Text-to-image system · urban furniture design","note":"The paper does not name the image generator. A figure credits ChatGPT with writing a concept statement.","aliases":"image generator Text-to-image","locator":"p. 129, Phase 1 and p. 133, Fig. 1","unnamed":true},"Human-AI vs Human":{"model":"Not specified","detail":"Text-to-image system · urban furniture design","hai":"Text-to-image system · urban furniture design","note":"The paper does not name the image generator. A figure credits ChatGPT with writing a concept statement.","aliases":"image generator Text-to-image","locator":"p. 129, Phase 1 and p. 133, Fig. 1","unnamed":true}},"R018":{"":{"model":"Multiple"},"AI-only vs Human":{"model":"Multiple"}},"R019":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R020":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R021":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R022":{"":{"model":"ERNIE Bot","detail":"Baidu ERNIE Bot","hai":"Baidu ERNIE Bot","note":"Participants drew on a pool of AI-generated ideas. The authors do not specify the version.","aliases":"文心一言 Wenxin Yiyan","locator":"Experiment 1, pp. 3–5, 8","unnamed":false},"Human-AI vs Human":{"model":"ERNIE Bot","detail":"Baidu ERNIE Bot","hai":"Baidu ERNIE Bot","note":"Participants drew on a pool of AI-generated ideas. The authors do not specify the version.","aliases":"文心一言 Wenxin Yiyan","locator":"Experiment 1, pp. 3–5, 8","unnamed":false}},"R024":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"},"Human-AI vs AI-only":{"model":"Multiple"}},"R026":{"":{"model":"GPT-4 Turbo"},"Human-AI vs Human":{"model":"GPT-4 Turbo"}},"R028":{"":{"model":"Multiple"},"AI-only vs Human":{"model":"Multiple"}},"R034":{"":{"model":"Multiple"},"AI-only vs Human":{"model":"Multiple"}},"R035":{"":{"model":"Multiple","detail":"OpenAI GPTs · IntelliStorm and EvoluTRIZ","hai":"OpenAI GPTs · IntelliStorm and EvoluTRIZ","note":"Participants used IntelliStorm for brainstorming and EvoluTRIZ for structured problem solving. The underlying GPT version is unspecified.","aliases":"custom GPT TRIZ","locator":"Table 1 and pp. 2–4","unnamed":false},"Human-AI vs Human":{"model":"Multiple","detail":"OpenAI GPTs · IntelliStorm and EvoluTRIZ","hai":"OpenAI GPTs · IntelliStorm and EvoluTRIZ","note":"Participants used IntelliStorm for brainstorming and EvoluTRIZ for structured problem solving. The underlying GPT version is unspecified.","aliases":"custom GPT TRIZ","locator":"Table 1 and pp. 2–4","unnamed":false}},"R037":{"":{"model":"ERNIE Bot","detail":"Baidu ERNIE Bot (Wenxin Yiyan)","hai":"Baidu ERNIE Bot (Wenxin Yiyan)","note":"Students could use Wenxin Yiyan while creating projects in Scratch. The version is unspecified.","aliases":"文心一言","locator":"p. 2","unnamed":false},"Human-AI vs Human":{"model":"ERNIE Bot","detail":"Baidu ERNIE Bot (Wenxin Yiyan)","hai":"Baidu ERNIE Bot (Wenxin Yiyan)","note":"Students could use Wenxin Yiyan while creating projects in Scratch. The version is unspecified.","aliases":"文心一言","locator":"p. 2","unnamed":false}},"R038":{"":{"model":"Multiple"},"AI-only vs Human":{"model":"Multiple"}},"R039":{"":{"model":"ChatGPT-3","detail":"ChatGPT-3 (authors’ label)","hai":"ChatGPT-3 (authors’ label)","note":"Students used Chat-GPT-3 to suggest uses for a paper clip at the second session.","aliases":"Chat-GPT-3","locator":"pp. 4, 6–7","unnamed":false},"Human-AI vs Human":{"model":"ChatGPT-3","detail":"ChatGPT-3 (authors’ label)","hai":"ChatGPT-3 (authors’ label)","note":"Students used Chat-GPT-3 to suggest uses for a paper clip at the second session.","aliases":"Chat-GPT-3","locator":"pp. 4, 6–7","unnamed":false}},"R040":{"":{"model":"DeepSeek-R1","note":"Participants used the web interface to develop business plans.","aliases":"DeepSeek R1 深度求索","locator":"Experiment 1, p. 6","unnamed":false},"Human-AI vs Human":{"model":"DeepSeek-R1","note":"Participants used the web interface to develop business plans.","aliases":"DeepSeek R1 深度求索","locator":"Experiment 1, p. 6","unnamed":false}},"R042":{"":{"model":"GPT-4o mini"},"Human-AI vs Human":{"model":"GPT-4o mini"}},"R043":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R045":{"":{"model":"iFlytek SparkDesk","note":"Study 2a names SparkDesk for idea generation. Study 2b follows the same procedure for refinement without naming a separate model.","aliases":"Spark 讯飞星火","locator":"Studies 2a and 2b, pp. 5–6","unnamed":false},"Human-AI vs Human":{"model":"iFlytek SparkDesk","note":"Study 2a names SparkDesk for idea generation. Study 2b follows the same procedure for refinement without naming a separate model.","aliases":"Spark 讯飞星火","locator":"Studies 2a and 2b, pp. 5–6","unnamed":false}},"R047":{"":{"model":"Adobe Firefly","detail":"Adobe Firefly · Illustrator","hai":"Adobe Firefly · Illustrator","note":"Participants used Text to Vector Graphic in Illustrator to create vector artwork.","aliases":"Text to Vector Graphic","locator":"pp. 10–12, 19","unnamed":false},"Human-AI vs Human":{"model":"Adobe Firefly","detail":"Adobe Firefly · Illustrator","hai":"Adobe Firefly · Illustrator","note":"Participants used Text to Vector Graphic in Illustrator to create vector artwork.","aliases":"Text to Vector Graphic","locator":"pp. 10–12, 19","unnamed":false}},"R050":{"":{"model":"Multiple"},"AI-only vs Human":{"model":"Multiple"}},"R051":{"":{"model":"GPT-3","detail":"GPT-3 (authors’ description of ChatGPT)","hai":"GPT-3 (authors’ description of ChatGPT)","note":"The paper describes the writing assistant as ChatGPT using GPT-3. It gives no deployment ID.","aliases":"","locator":"p. 3 and Appendix A","unnamed":false},"Human-AI vs Human":{"model":"GPT-3","detail":"GPT-3 (authors’ description of ChatGPT)","hai":"GPT-3 (authors’ description of ChatGPT)","note":"The paper describes the writing assistant as ChatGPT using GPT-3. It gives no deployment ID.","aliases":"","locator":"p. 3 and Appendix A","unnamed":false}},"R053":{"":{"model":"GPT-3.5 Turbo"},"Human-AI vs Human":{"model":"GPT-3.5 Turbo"}},"R056":{"":{"model":"Doubao","detail":"Doubao · product design","hai":"Doubao · product design","note":"Participants used Doubao to generate reference images from text.","aliases":"豆包","locator":"pp. 4–5","unnamed":false},"Human-AI vs Human":{"model":"Doubao","detail":"Doubao · product design","hai":"Doubao · product design","note":"Participants used Doubao to generate reference images from text.","aliases":"豆包","locator":"pp. 4–5","unnamed":false}},"R058":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R059":{"":{"model":"Kimi","detail":"Kimi.AI","hai":"Kimi.AI","note":"Participants used Kimi to develop ideas for drawing an alien.","aliases":"Kimi AI","locator":"pp. 2–4","unnamed":false},"Human-AI vs Human":{"model":"Kimi","detail":"Kimi.AI","hai":"Kimi.AI","note":"Participants used Kimi to develop ideas for drawing an alien.","aliases":"Kimi AI","locator":"pp. 2–4","unnamed":false}},"R063":{"":{"model":"GPT-3.5 Turbo"},"Human-AI vs Human":{"model":"GPT-3.5 Turbo"}},"R065":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R068":{"":{"model":"Neural poetry generator","detail":"Van de Cruys’s English poetry generator","hai":"Van de Cruys’s English poetry generator","ai":"Van de Cruys’s English poetry generator","note":"The study used a recurrent encoder–decoder. The cited implementation calls its English system Sylvia. The deployed build is unspecified.","aliases":"Sylvia encoder decoder","locator":"pp. 3, 5 and ref. 33, Van de Cruys (2020)","unnamed":false},"Human-AI vs Human":{"model":"Neural poetry generator","detail":"Van de Cruys’s English poetry generator","hai":"Van de Cruys’s English poetry generator","note":"The study used a recurrent encoder–decoder. The cited implementation calls its English system Sylvia. The deployed build is unspecified.","aliases":"Sylvia encoder decoder","locator":"pp. 3, 5 and ref. 33, Van de Cruys (2020)","unnamed":false},"AI-only vs Human":{"model":"Neural poetry generator","detail":"Van de Cruys’s English poetry generator","ai":"Van de Cruys’s English poetry generator","note":"The study used a recurrent encoder–decoder. The cited implementation calls its English system Sylvia. The deployed build is unspecified.","aliases":"Sylvia encoder decoder","locator":"pp. 3, 5 and ref. 33, Van de Cruys (2020)","unnamed":false},"Human-AI vs AI-only":{"model":"Neural poetry generator","detail":"Van de Cruys’s English poetry generator","hai":"Van de Cruys’s English poetry generator","ai":"Van de Cruys’s English poetry generator","note":"The study used a recurrent encoder–decoder. The cited implementation calls its English system Sylvia. The deployed build is unspecified.","aliases":"Sylvia encoder decoder","locator":"pp. 3, 5 and ref. 33, Van de Cruys (2020)","unnamed":false}},"R069":{"":{"model":"ChatGPT","detail":"ChatGPT · future printer task","hai":"ChatGPT · future printer task","note":"Participants wrote about uses for a future printer. The study names GPT-4o and GPT-4 Turbo only as raters. The writing assistant’s version is unspecified.","aliases":"","locator":"pp. 4–5, Fig. 1 and sections 2.2–2.3","unnamed":false},"Human-AI vs Human":{"model":"ChatGPT","detail":"ChatGPT · future printer task","hai":"ChatGPT · future printer task","note":"Participants wrote about uses for a future printer. The study names GPT-4o and GPT-4 Turbo only as raters. The writing assistant’s version is unspecified.","aliases":"","locator":"pp. 4–5, Fig. 1 and sections 2.2–2.3","unnamed":false}},"R070":{"":{"model":"GPT-3.5 Turbo"},"Human-AI vs Human":{"model":"GPT-3.5 Turbo"}},"R072":{"":{"model":"GPT-3.5 Turbo"},"Human-AI vs Human":{"model":"GPT-3.5 Turbo"}},"R073":{"":{"model":"ChatGPT","detail":"ChatGPT · classroom writing","hai":"ChatGPT · classroom writing","note":"Teachers supervised the writing sessions. Neither the method nor the classroom photograph identifies a version.","aliases":"","locator":"pp. 8–12 and Fig. 1","unnamed":false},"Human-AI vs Human":{"model":"ChatGPT","detail":"ChatGPT · classroom writing","hai":"ChatGPT · classroom writing","note":"Teachers supervised the writing sessions. Neither the method nor the classroom photograph identifies a version.","aliases":"","locator":"pp. 8–12 and Fig. 1","unnamed":false}},"R074":{"":{"model":"GPT-2","detail":"GPT-2 · BunCho","hai":"GPT-2 · BunCho","note":"BunCho used a GPT-2 model trained on Japanese text and fiction to support writing.","aliases":"Buncho","locator":"p. 4","unnamed":false},"Human-AI vs Human":{"model":"GPT-2","detail":"GPT-2 · BunCho","hai":"GPT-2 · BunCho","note":"BunCho used a GPT-2 model trained on Japanese text and fiction to support writing.","aliases":"Buncho","locator":"p. 4","unnamed":false}},"R075":{"":{"model":"Not specified","detail":"AI assistant · problem solving","hai":"AI assistant · problem solving","note":"Participants practised with GPT-4 for 45 minutes. The paper does not identify the system used for the 90-minute creative task.","aliases":"problem-solving Problem solving","locator":"pp. 4–6, Fig. 1 and Table 2","unnamed":true},"Human-AI vs Human":{"model":"Not specified","detail":"AI assistant · problem solving","hai":"AI assistant · problem solving","note":"Participants practised with GPT-4 for 45 minutes. The paper does not identify the system used for the 90-minute creative task.","aliases":"problem-solving Problem solving","locator":"pp. 4–6, Fig. 1 and Table 2","unnamed":true}},"R077":{"":{"model":"ChatGPT-3","detail":"ChatGPT-3 (authors’ label)","hai":"ChatGPT-3 (authors’ label)","note":"Participants used the system for training and for generating alternative uses. The paper gives no model ID.","aliases":"ChatGPT3","locator":"pp. 4–6","unnamed":false},"Human-AI vs Human":{"model":"ChatGPT-3","detail":"ChatGPT-3 (authors’ label)","hai":"ChatGPT-3 (authors’ label)","note":"Participants used the system for training and for generating alternative uses. The paper gives no model ID.","aliases":"ChatGPT3","locator":"pp. 4–6","unnamed":false}},"R080":{"":{"model":"GPT-3","detail":"GPT-3 · fine-tuned","hai":"GPT-3 · fine-tuned","note":"The authors fine-tuned GPT-3 on descriptions of start-ups for idea generation.","aliases":"","locator":"pp. 5, 12","unnamed":false},"Human-AI vs Human":{"model":"GPT-3","detail":"GPT-3 · fine-tuned","hai":"GPT-3 · fine-tuned","note":"The authors fine-tuned GPT-3 on descriptions of start-ups for idea generation.","aliases":"","locator":"pp. 5, 12","unnamed":false}},"R081":{"":{"model":"Multiple"},"AI-only vs Human":{"model":"Multiple"}},"R082":{"":{"model":"ChatGPT","detail":"ChatGPT · company interface","hai":"ChatGPT · company interface","note":"Employees accessed ChatGPT through a company interface using the OpenAI API. The study does not give a model ID.","aliases":"OpenAI API","locator":"Published article, p. 5, Empirical setting and procedure","unnamed":false},"Human-AI vs Human":{"model":"ChatGPT","detail":"ChatGPT · company interface","hai":"ChatGPT · company interface","note":"Employees accessed ChatGPT through a company interface using the OpenAI API. The study does not give a model ID.","aliases":"OpenAI API","locator":"Published article, p. 5, Empirical setting and procedure","unnamed":false}},"R085":{"":{"model":"Not specified","detail":"AI-generated images and story prompts","hai":"AI-generated images and story prompts","note":"Children used reference material in phase 2. The study does not link the tools tested in phase 1 to individual materials in phase 2.","aliases":"drawing Drawing and stories","locator":"pp. 59–62, phases 1–2 and Table 3","unnamed":true},"Human-AI vs Human":{"model":"Not specified","detail":"AI-generated images and story prompts","hai":"AI-generated images and story prompts","note":"Children used reference material in phase 2. The study does not link the tools tested in phase 1 to individual materials in phase 2.","aliases":"drawing Drawing and stories","locator":"pp. 59–62, phases 1–2 and Table 3","unnamed":true}},"R086":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R087":{"":{"model":"GPT Image 2","detail":"GPT Image 2 · gpt-image-2-2026-04-21","hai":"GPT Image 2 · gpt-image-2-2026-04-21","note":"The researchers generated reference images for participants through the Responses API.","aliases":"GPT-Image-2","locator":"p. 5 and Appendix C, pp. 22–24","unnamed":false},"Human-AI vs Human":{"model":"GPT Image 2","detail":"GPT Image 2 · gpt-image-2-2026-04-21","hai":"GPT Image 2 · gpt-image-2-2026-04-21","note":"The researchers generated reference images for participants through the Responses API.","aliases":"GPT-Image-2","locator":"p. 5 and Appendix C, pp. 22–24","unnamed":false}},"R089":{"":{"model":"MYTH AI v4.6","hai":"MYTH AI v4.6 · Image-to-Design","ai":"MYTH AI v4.6 · Text-to-Design","note":"Designers used Image-to-Design. The AI-only condition used Text-to-Design in the same version.","aliases":"","locator":"pp. 5–6","unnamed":false},"Human-AI vs Human":{"model":"MYTH AI v4.6","detail":"MYTH AI v4.6 · Image-to-Design","hai":"MYTH AI v4.6 · Image-to-Design","note":"Designers used the Create Similar workflow.","aliases":"","locator":"pp. 5–6","unnamed":false},"AI-only vs Human":{"model":"MYTH AI v4.6","detail":"MYTH AI v4.6 · Text-to-Design","ai":"MYTH AI v4.6 · Text-to-Design","note":"The tool generated designs from text prompts.","aliases":"","locator":"pp. 5–6","unnamed":false},"Human-AI vs AI-only":{"model":"MYTH AI v4.6","hai":"MYTH AI v4.6 · Image-to-Design","ai":"MYTH AI v4.6 · Text-to-Design","note":"Designers used Image-to-Design. The AI-only condition used Text-to-Design in the same version.","aliases":"","locator":"pp. 5–6","unnamed":false}},"R090":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"},"AI-only vs Human":{"model":"ChatGPT 5.2"},"Human-AI vs AI-only":{"model":"Multiple"}},"R091":{"":{"model":"GPT-4 Turbo"},"AI-only vs Human":{"model":"GPT-4 Turbo"}},"R094":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R095":{"":{"model":"Not specified","detail":"Generative writing tools","hai":"Generative writing tools","note":"The authors give ChatGPT as an example. They do not identify which tool students actually used.","aliases":"writing assistant Writing support","locator":"pp. 6–7, 15","unnamed":true},"Human-AI vs Human":{"model":"Not specified","detail":"Generative writing tools","hai":"Generative writing tools","note":"The authors give ChatGPT as an example. They do not identify which tool students actually used.","aliases":"writing assistant Writing support","locator":"pp. 6–7, 15","unnamed":true}},"R096":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R097":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R099":{"":{"model":"ChatGPT","detail":"ChatGPT · product design","hai":"ChatGPT · product design","note":"Design teams T5–T9 could use ChatGPT for 20 minutes. The translated conversations do not identify the version.","aliases":"","locator":"pp. 5–6 and Figs. 8–9","unnamed":false},"Human-AI vs Human":{"model":"ChatGPT","detail":"ChatGPT · product design","hai":"ChatGPT · product design","note":"Design teams T5–T9 could use ChatGPT for 20 minutes. The translated conversations do not identify the version.","aliases":"","locator":"pp. 5–6 and Figs. 8–9","unnamed":false}},"R101":{"":{"model":"GPT-4.1 mini"},"Human-AI vs Human":{"model":"GPT-4.1 mini"}},"R102":{"":{"model":"DeepSeek","detail":"DeepSeek · writing","hai":"DeepSeek · writing","note":"Participants wrote about a future car. The paper identifies the product but gives no version.","aliases":"深度求索","locator":"section 3.3, Fig. 1 and pp. 5, 7","unnamed":false},"Human-AI vs Human":{"model":"DeepSeek","detail":"DeepSeek · writing","hai":"DeepSeek · writing","note":"Participants wrote about a future car. The paper identifies the product but gives no version.","aliases":"深度求索","locator":"section 3.3, Fig. 1 and pp. 5, 7","unnamed":false}},"R106":{"":{"model":"Galileo AI","note":"Designers used Galileo AI to generate a patient overview interface.","aliases":"","locator":"pp. 929–931 and Fig. 1","unnamed":false},"Human-AI vs Human":{"model":"Galileo AI","note":"Designers used Galileo AI to generate a patient overview interface.","aliases":"","locator":"pp. 929–931 and Fig. 1","unnamed":false}},"R107":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R108":{"":{"model":"majicMIX realistic","detail":"majicMIX realistic · ControlNet-Scribble","hai":"majicMIX realistic · ControlNet-Scribble","note":"The model generated trophy designs from sketches. ControlNet-Scribble guided the image generation.","aliases":"ControlNet Scribble","locator":"pp. 5, 7–8 and Fig. 1","unnamed":false},"Human-AI vs Human":{"model":"majicMIX realistic","detail":"majicMIX realistic · ControlNet-Scribble","hai":"majicMIX realistic · ControlNet-Scribble","note":"The model generated trophy designs from sketches. ControlNet-Scribble guided the image generation.","aliases":"ControlNet Scribble","locator":"pp. 5, 7–8 and Fig. 1","unnamed":false}},"R110":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"ChatGPT"},"AI-only vs Human":{"model":"Multiple"},"Human-AI vs AI-only":{"model":"Multiple"}},"R112":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R115":{"":{"model":"GPT-2","detail":"GPT-2 · Chinese language model","hai":"GPT-2 · Chinese language model","note":"The model suggested continuations and alternative passages in a design fiction workshop.","aliases":"","locator":"pp. 3–4, Fig. 1 and Table 3","unnamed":false},"Human-AI vs Human":{"model":"GPT-2","detail":"GPT-2 · Chinese language model","hai":"GPT-2 · Chinese language model","note":"The model suggested continuations and alternative passages in a design fiction workshop.","aliases":"","locator":"pp. 3–4, Fig. 1 and Table 3","unnamed":false}},"R117":{"":{"model":"GPT-5","note":"The AI-only condition used GPT-5 to produce the texts for prompts P1–P3.","aliases":"","locator":"pp. 7–9, 17 and Tables 1, 4","unnamed":false},"AI-only vs Human":{"model":"GPT-5","note":"The AI-only condition used GPT-5 to produce the texts for prompts P1–P3.","aliases":"","locator":"pp. 7–9, 17 and Tables 1, 4","unnamed":false}},"R119":{"":{"model":"Multiple"},"Human-AI vs Human":{"model":"Multiple"}},"R120":{"":{"model":"Baidu Wenxiaoyan","note":"Group B used Wenxiaoyan to generate code for interactive posters.","aliases":"文小言","locator":"pp. 4–5, group B","unnamed":false},"Human-AI vs Human":{"model":"Baidu Wenxiaoyan","note":"Group B used Wenxiaoyan to generate code for interactive posters.","aliases":"文小言","locator":"pp. 4–5, group B","unnamed":false}},"R121":{"":{"model":"Stable Diffusion 2.1","detail":"Stable Diffusion 2.1","hai":"Stable Diffusion 2.1","note":"Participants used a custom web interface for image generation.","aliases":"Stable Diffusion v2.1","locator":"Fig. 3, pp. 7, 10 and ref. 72","unnamed":false},"Human-AI vs Human":{"model":"Stable Diffusion 2.1","detail":"Stable Diffusion 2.1","hai":"Stable Diffusion 2.1","note":"Participants used a custom web interface for image generation.","aliases":"Stable Diffusion v2.1","locator":"Fig. 3, pp. 7, 10 and ref. 72","unnamed":false}},"R123":{"":{"model":"Multiple","detail":"Three writing toolkits · proofreading, paraphrasing and story development","hai":"Three writing toolkits · proofreading, paraphrasing and story development","note":"The study assigned distinct tools to three groups in a learning platform. Appendix C specifies functions but gives no product names.","aliases":"LMS writing assistants","locator":"pp. 8059–8062 and Appendix C, pp. 8083–8084","unnamed":false},"Human-AI vs Human":{"model":"Multiple","detail":"Three writing toolkits · proofreading, paraphrasing and story development","hai":"Three writing toolkits · proofreading, paraphrasing and story development","note":"The study assigned distinct tools to three groups in a learning platform. Appendix C specifies functions but gives no product names.","aliases":"LMS writing assistants","locator":"pp. 8059–8062 and Appendix C, pp. 8083–8084","unnamed":false}},"R128":{"":{"model":"Microsoft Copilot","detail":"Microsoft Copilot · Auto","hai":"Microsoft Copilot · Auto","note":"Students used the university’s Copilot in Auto mode for a ten-minute brainstorming task. The underlying model is unspecified.","aliases":"Copilot Auto","locator":"sections 4.2, 4.4","unnamed":false},"Human-AI vs Human":{"model":"Microsoft Copilot","detail":"Microsoft Copilot · Auto","hai":"Microsoft Copilot · Auto","note":"Students used the university’s Copilot in Auto mode for a ten-minute brainstorming task. The underlying model is unspecified.","aliases":"Copilot Auto","locator":"sections 4.2, 4.4","unnamed":false}}};
 const paperModel=(id,edge='')=>{
  const a=state.meta.get(id);
  if(!a)return {};
- if(state.s==='three'&&a.three)return a.three[edge||'all']||{};
- return (edge&&a.byEdge?a.byEdge[edge]:a)||{};
+ const record=edge&&a.byEdge?a.byEdge[edge]:a;
+ if(!record)return {};
+ return {...record,...modelLabels[id]?.[edge]};
 };
 const paperFields=(id,edge='')=>{
  const a=paperModel(id,edge);
- return {model_category:a.model||'',generators:a.detail||a.model||'',human_ai_tools:a.hai||'',ai_only_generators:a.ai||''};
+ return {model_category:a.model||'',generators:a.detail||a.model||'',search:[a.model,a.detail,a.aliases].filter(Boolean).join(' '),human_ai_tools:a.hai||'',ai_only_generators:a.ai||''};
 };
 function evidenceOverview(){
  const {v,s,i}=state,rows=evidenceScope==='edge'?state.rows:state.raw;
  const ids=[...new Set(rows.map(r=>r.id))],edge=evidenceScope==='all'?'':D.edges[i];
  const papers=ids.map(id=>({report_id:id,year:ref.get(id).year,...paperModel(id,edge)}));
  const total=papers.length, pct=n=>(100*n/total).toFixed(1)+'%';
- let section=$('evidence');
- if(!section){
-  section=document.createElement('section');section.id='evidence';section.setAttribute('aria-labelledby','evidence-heading');$('pooled').after(section);
-  document.querySelector('nav a[href="#pooled"]').insertAdjacentHTML('afterend','<a href="#evidence">Evidence</a>');
- }
- const byYear=new Map(),byModel=new Map(),exports=[];
+ const section=$('evidence');
+ const byYear=new Map(),byModel=new Map();
  for(const row of papers){
   if(!Number.isInteger(row.year))throw Error('Publication year missing');
   (byYear.get(row.year)||byYear.set(row.year,[]).get(row.year)).push(row);
@@ -120,79 +91,170 @@ function evidenceOverview(){
  }
  const end=Math.max(...byYear.keys()),start=Math.min(...byYear.keys()),bins=end-start+1;
  const years=Array.from({length:bins},(_,j)=>start+j);
- const modelNames=[...byModel.keys()].sort((a,b)=>(byModel.get(a)[0].order||0)-(byModel.get(b)[0].order||0));
+ const modelNames=[...byModel.keys()].sort((a,b)=>
+   byModel.get(b).length-byModel.get(a).length||a.localeCompare(b,'en',{numeric:true}));
  if(byModel.size && [...byModel.values()].flat().length!==total)throw Error('Incomplete report model labels');
  const max=Math.max(...[...byYear.values()].map(x=>x.length)),step=[1,2,5,10,20,25,50,100,200].find(x=>x>=max/5)||Math.ceil(max/5),cap=step*Math.ceil((max+step*.36)/step), Y=n=>100*n/cap;
  const latest=papers.filter(x=>x.year>=end-1).length;
- const title=`<div class="ev-head"><h2 id="evidence-heading">Evidence overview</h2><p>${paperCount(total,D.review.length)}${s==='three'?' · Three-arm sets':''}</p><select id="ev-scope" aria-label="Overview comparisons">${paperOptions}</select></div>`;
- function record(d,key,group){
-  exports.push({version:v,subset:s,comparison:edge||'All comparisons',dimension:d,category:key,reports:group.length,total_reports:total,percent:pct(group.length).slice(0,-1),report_ids:group.map(x=>x.report_id).join('|')})
- }
+ const title=`<div class="ev-head"><h2 id="evidence-heading">Evidence overview</h2><p>${paperCount(total,D.refs.length)}</p><select id="ev-scope" aria-label="Overview comparisons">${paperOptions}</select></div>`;
  const tracks=Array.from({length:Math.round(cap/step)+1},(_,j)=>`<div class="ev-dot-grid" style="bottom:${Y(j*step)}%"><span>${j*step}</span></div>`).join('');
  const cols=years.map(y=>{
-  const list=byYear.get(y)||[],n=list.length;record('year',y,list);
+  const list=byYear.get(y)||[],n=list.length;
   const summary=esc(y+' · '+n+(n===1?' paper':' papers')+' · '+pct(n));
   return `<div class="ev-year-col"><button class="ev-bar-button" data-year="${y}" title="${summary}" aria-label="${summary}" ${n?'':'disabled'}><div class="ev-bar" style="height:${Y(n)}%;--bar:${y>=end-1?'#216790':'#8db4c9'}"><strong>${n}</strong></div><span class="ev-bar-year">${y}</span></button></div>`;
  }).join('');
- const chart=`<div class="ev-atlas ev-annual"><div class="ev-annual-head"><div><h3>Papers by year</h3><p>Year of publication</p></div><div class="ev-story"><div><strong data-latest="${latest}">${latest}</strong><span> / ${total}</span></div><p><b>${pct(latest)}</b> appeared in <b>${Math.max(end-1,start)}${bins>1?'–'+end:''}</b></p></div></div><div class="ev-chart"><div class="ev-chart-y">Papers</div><div class="ev-chart-area"><div class="ev-chart-tracks">${tracks}</div><div class="ev-year-columns" style="--year-count:${bins}">${cols}</div></div></div></div>`;
- const colors=['#175895','#4689bb','#00786e','#54a99e','#7059a3','#b26940','#d2912e','#b35070','#35465e','#9aaaba'];
- let acc=0,arcs='',legend='';
- const point=p=>[50+42*Math.sin(p*2*Math.PI),50-42*Math.cos(p*2*Math.PI)].join(' ');
- modelNames.forEach((name,j)=>{
-  const a=byModel.get(name),n=a.length,col=colors[((a[0].order||j+1)-1)%colors.length],r=n/total,space=Math.min(.0018,r*.1);
-  record('model',name,a);
-  arcs+=r===1?`<circle cx="50" cy="50" r="42" stroke="${col}"/>`:`<path d="M${point(acc+space)} A42 42 0 ${r-2*space>.5?1:0} 1 ${point(acc+r-space)}" stroke="${col}"/>`;
-  acc+=r;
-  legend+=`<li tabindex="0" role="button" data-group="${j}" aria-label="${esc(name)} · ${n} papers · ${pct(n)}"><i class="ev-dot" style="--hue:${col};background:${col}" aria-hidden="true"></i><span>${esc(name)}</span><strong>${n}</strong><span class="ev-percent">${pct(n)}</span></li>`;
+ const chart=`<div class="ev-atlas ev-annual"><div class="ev-annual-head"><div><h3>Papers by publication year</h3></div><div class="ev-story"><div><strong data-latest="${latest}">${latest}</strong><span> / ${total}</span></div><p><b>${pct(latest)}</b> appeared in <b>${Math.max(end-1,start)}${bins>1?'–'+end:''}</b></p></div></div><div class="ev-chart"><div class="ev-chart-area"><div class="ev-chart-tracks">${tracks}</div><div class="ev-year-columns" style="--year-count:${bins}">${cols}</div></div></div></div>`;
+ // The same paper remains one wedge when it uses several systems.
+ const ink={
+  'Multiple':'#9cacbf','GPT-4':'#1764a6','GPT-3.5':'#518fcc','GPT-4o':'#097973',
+  'ChatGPT':'#7154a1','GPT-3.5 Turbo':'#59a69a','ChatGPT-3':'#7c8d9e',
+  'GPT-4.1':'#5073a1','ERNIE Bot':'#ac4b67','GPT-2':'#677993','GPT-3':'#316789','GPT-4 Turbo':'#e29e47',
+  'Adobe Firefly':'#a35876','Baidu Wenxiaoyan':'#b49053','ChatGPT-4.2':'#acbac7',
+  'DeepSeek':'#296698','DeepSeek-R1':'#619fc0','Doubao':'#448a76','Galileo AI':'#87ad9d',
+  'GPT Image 2':'#9a6842','GPT-4.1 mini':'#7b9abb','GPT-4o mini':'#7ec2bc','GPT-5':'#195173',
+  'iFlytek SparkDesk':'#c1906a','Kimi':'#475992','majicMIX realistic':'#9685ba',
+  'Microsoft Copilot':'#217e98','MYTH AI v4.6':'#c27481','Neural poetry generator':'#697e93',
+  'Stable Diffusion 2.1':'#528cbb','ChatGPT 5.2':'#acbac7',
+  'Not specified':'#d3dde6'
+ };
+ const limit=6, point=p=>[50+42*Math.sin(p*2*Math.PI),50-42*Math.cos(p*2*Math.PI)].join(' ');
+ let running=0,page=0,active=-1,hover=-1;
+ // A paper always contributes to the ring. Only identifiable product/model
+ // names appear in the paged list. Preserve the paper's wording in tooltips.
+ const authorTerms=new Set(['ChatGPT-4.2','ChatGPT-3','ChatGPT 5.2']);
+ const showName=name=>!byModel.get(name)[0].unnamed&&name!=='Multiple'&&name!=='ChatGPT'&&
+   !authorTerms.has(name)&&name!=='Neural poetry generator';
+ // Keep descending paper counts within each part of the ring.
+ const ringOrder=[...modelNames.filter(showName),...modelNames.filter(n=>!showName(n))];
+ const slices=ringOrder.map((name,j)=>{
+  const data=byModel.get(name),n=data.length,color=ink[name],r=n/total;
+  const start=running/total,end=(running+=n)/total,space=Math.min(.00125,r*.06);
+  if(!color)throw Error('No colour for '+name);
+  const path=r===1?'M50 8 A42 42 0 1 1 50 92 A42 42 0 1 1 50 8':`M${point(start+space)} A42 42 0 ${r-2*space>.5?1:0} 1 ${point(end-space)}`;
+  const author=authorTerms.has(name);
+  const caption=name==='ChatGPT'?'ChatGPT (version unspecified)':name;
+  const text=esc([caption,units(n,'paper'),pct(n)].join(' · ')+(author?' · authors’ label':''));
+  return {name,caption,j,data,n,color,path,text,end,listed:showName(name)};
  });
- const ring=!byModel.size?'':`<div class="ev-breakdown ev-model-only"><div class="ev-group" data-dimension="model"><h3>AI models</h3><div class="ev-donut"><svg aria-hidden="true" viewBox="0 0 100 100"><g fill="none" stroke-width="10.5">${arcs}</g></svg><div class="ev-donut-label" aria-hidden="true"></div></div><ul aria-label="Generator categories">${legend}</ul></div></div>`;
- section.innerHTML=title+`<div class="ev-overview-pair ${ring?'':'years-only'}">${chart}${ring}<div id="ev-cohort" class="ev-cohort" hidden role="region" aria-label="Papers in group"></div></div><div class="actions"><span class="ev-foot">${ring?'Select a year or model for papers.':'Report-level models unavailable in this archive.'} <a href="#counting">Counting rules</a></span><button data-csv="evidence">Overview CSV</button>${ring?'<button data-csv="generators">Models CSV</button>':''}</div>`;
+ const named=slices.filter(x=>x.listed),pages=Math.ceil(named.length/limit);
+ const wedges=slices.map(x=>`<path role="button" tabindex="${x.j?-1:0}" data-wedge="${x.j}" d="${x.path}" stroke="${x.color}" aria-label="${x.text}" aria-controls="ev-cohort" aria-expanded="false"/>`).join('');
+ const arrow=next=>`<button type="button" data-model-${next?'next':'prev'} aria-label="${next?'Next':'Previous'} models" aria-controls="model-legend"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="${next?'M6 3l5 5-5 5':'M10 3L5 8l5 5'}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+ const pager=pages>1?`<div role="group" class="model-pager" aria-label="Browse named models and tools">${arrow(false)}<span aria-live="polite" aria-atomic="true"></span>${arrow(true)}</div>`:'';
+ const ring=!slices.length?'':`<div class="ev-breakdown ev-model-only"><div class="ev-group" data-dimension="model"><h3>AI models and tools</h3><div class="ev-donut"><svg viewBox="0 0 100 100" role="group" aria-label="AI models by paper. Use arrow keys to explore and Enter to view papers."><g fill="none" stroke-width="10.5">${wedges}</g></svg><div class="ev-donut-label" aria-hidden="true"></div></div><ul id="model-legend" aria-label="Named models and tools, by paper count"></ul>${pager}</div></div>`;
+ section.innerHTML=title+`<div class="ev-overview-pair ${ring?'':'years-only'}">${chart}${ring}<div id="ev-cohort" hidden class="ev-cohort" role="region" aria-label="Papers in group"></div></div>`;
  $('ev-scope').value=evidenceScope==='all'?'all':String(i);
  $('ev-scope').onchange=scopeChange;
- const tags=[...section.querySelectorAll('[data-year]:enabled, [data-group]')],panel=$('ev-cohort');
- const mainName=modelNames.slice().sort((a,b)=>byModel.get(b).length-byModel.get(a).length)[0];
- const legendEls=[...section.querySelectorAll('[data-group]')],paths=[...section.querySelectorAll('.ev-donut g>*')];
- function center(name=mainName){
-  if(!name)return;
-  const j=modelNames.indexOf(name),n=byModel.get(name).length;
-  section.querySelector('.ev-donut-label').innerHTML=`<b style="color:${paths[j].getAttribute('stroke')==='#9aaaba'?'#435c73':paths[j].getAttribute('stroke')}">${pct(n)}</b><span>${esc(name)}</span>`;
-  paths.forEach((p,u)=>p.setAttribute('stroke-width',j===u?12:10.5))
- }
- center();
- function dismiss(){panel.hidden=true;tags.forEach(t=>t.setAttribute('aria-expanded','false'))}
- for(const t of tags){
-  const j=+t.dataset.group, name=t.dataset.year||modelNames[j];
-  const group=t.dataset.year?byYear.get(+name):byModel.get(name);
-  t.setAttribute('aria-expanded','false');t.setAttribute('aria-controls','ev-cohort');
-  if(!t.dataset.year){
-   const on=()=>{center(name);t.classList.add('lit')},off=()=>{center();t.classList.remove('lit')};
-   t.onmouseenter=t.onfocus=paths[j].onmouseenter=on;t.onmouseleave=t.onblur=paths[j].onmouseleave=off;
-   paths[j].onclick=()=>t.click();
-   t.onkeydown=e=>{if([' ','Enter'].includes(e.key)){e.preventDefault();t.click()}};
+ const panel=$('ev-cohort'),list=$('model-legend'),yearButtons=[...section.querySelectorAll('[data-year]:enabled')];
+ const paths=[...section.querySelectorAll('[data-wedge]')],dial=section.querySelector('.ev-donut svg'),readout=section.querySelector('.ev-donut-label');
+ const prev=section.querySelector('[data-model-prev]'),next=section.querySelector('[data-model-next]');
+ let chosenYear='',returnTarget=null;
+ function paint(j=-1){
+  hover=j;
+  if(!slices.length)return;
+  const selected=j>=0?j:active;
+  const current=slices[selected];
+  readout.classList.toggle('is-total',!current);
+  readout.innerHTML=current?
+    `<b>${pct(current.n)}</b><span>${current.name==='ChatGPT'?'ChatGPT <em>(version unspecified)</em>':esc(current.caption)}</span><small>${units(current.n,'paper')}</small>`:
+    `<b>${total}</b><span>${total===1?'paper':'papers'}</span>`;
+  paths.forEach((p,k)=>{
+   p.setAttribute('aria-expanded',String(active===k));
+   p.setAttribute('stroke-width',selected===k?13:10.5);
+   p.style.opacity=selected<0||selected===k?'1':'.4';
+  });
+  for(const el of list.children){
+   el.classList.toggle('lit',+el.dataset.group===j);
+   el.setAttribute('aria-expanded',String(+el.dataset.group===active));
   }
-  t.onclick=()=>{
-   const selected=t.getAttribute('aria-expanded')==='true';dismiss();if(selected)return;
-   t.setAttribute('aria-expanded','true');panel.hidden=false;
-   const groupSorted=[...group].sort((a,b)=>ref.get(a.report_id).label.localeCompare(ref.get(b.report_id).label));
-   panel.innerHTML=`<div><strong>${esc(name)} · ${group.length} ${group.length===1?'paper':'papers'}</strong><button class="link">Close</button></div><div class="ev-papers">${groupSorted.map(a=>`<button class="link" data-ev-id="${a.report_id}">${esc(ref.get(a.report_id).label)} <small>${esc(a.detail||a.model||a.report_id)}</small></button>`).join('')}</div>`;
-   const close=panel.querySelector('button');close.onclick=()=>{dismiss();t.focus()};panel.onkeydown=e=>{if(e.key==='Escape')close.click()};
-   for(const b of panel.querySelectorAll('[data-ev-id]'))b.onclick=()=>reportDetail(ref.get(b.dataset.evId),evidenceScope==='all'?'all':'edge');
-   close.focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});
-  };
  }
- const name='creativity_'+v+'_'+s+'_'+(edge?edgeCodes[i]:'all');
- exportsFor('evidence',exports,name+'_overview');
- exportsFor('generators',papers.map(a=>({version:v,subset:s,comparison:edge||'All comparisons',...ref.get(a.report_id),...paperFields(a.report_id,edge)})),name+'_generators');
+ function dismiss(){
+  active=-1;chosenYear='';panel.hidden=true;panel.replaceChildren();
+  yearButtons.forEach(el=>el.setAttribute('aria-expanded','false'));paint();
+ }
+ function openPapers(el,j,year=''){
+  const wasOpen=year?chosenYear===year:j===active;
+  dismiss();if(wasOpen)return;
+  chosenYear=year;active=j;returnTarget=el;
+  const name=year||slices[j].caption,group=year?byYear.get(+year):slices[j].data;
+  el.setAttribute('aria-expanded','true');paint();
+  const sorted=[...group].sort((a,b)=>ref.get(a.report_id).label.localeCompare(ref.get(b.report_id).label));
+  const records=sorted.map(a=>`<button class="link" data-ev-id="${a.report_id}">${esc(ref.get(a.report_id).label)} <small>${esc(a.detail||a.model||a.report_id)}</small>${group.length===1&&a.locator?`<small class="ev-role">${esc(a.note)} <span>${esc(a.locator)}</span></small>`:''}</button>`).join('');
+  panel.innerHTML=`<div><strong>${esc(name)} · ${units(group.length,'paper')}</strong><button class="link">Close</button></div><div class="ev-papers">${records}</div>`;
+  panel.hidden=false;
+  const close=panel.querySelector('button');
+  close.onclick=e=>{dismiss();returnTarget.focus();if(e.detail)paint()};
+  panel.onkeydown=e=>{if(e.key==='Escape')close.click()};
+  for(const b of panel.querySelectorAll('[data-ev-id]'))b.onclick=()=>reportDetail(ref.get(b.dataset.evId),evidenceScope==='all'?'all':'edge');
+  close.focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});
+ }
+ for(const t of yearButtons){
+  t.setAttribute('aria-expanded','false');t.setAttribute('aria-controls','ev-cohort');
+  t.onclick=()=>openPapers(t,-1,t.dataset.year);
+ }
+ if(!slices.length)return;
+ function showPage(k){
+  if(k<0||k>=Math.max(1,pages))return;
+  dismiss();page=k;
+  const start=k*limit,rows=named.slice(start,start+limit);
+  list.innerHTML=rows.map(x=>`<li tabindex="0" role="button" data-group="${x.j}" data-total="${x.n}" aria-label="${x.text}" aria-controls="ev-cohort" aria-expanded="false"><i class="ev-dot" style="background:${x.color}" aria-hidden="true"></i><span>${esc(x.name)}</span><strong>${x.n}</strong><span class="ev-percent">${pct(x.n)}</span></li>`).join('');
+  if(prev){
+   prev.disabled=k===0;next.disabled=k===pages-1;
+   section.querySelector('.model-pager span').textContent=`${start+1}–${start+rows.length} of ${named.length}`;
+  }
+  for(const item of list.children){
+   const j=+item.dataset.group;
+   item.onmouseenter=item.onfocus=()=>paint(j);
+   item.onmouseleave=item.onblur=()=>paint();
+   item.onclick=()=>openPapers(item,j);
+   item.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();item.click()}};
+  }
+  paint();
+ }
+ if(prev){
+  prev.onclick=()=>{showPage(page-1);if(prev.disabled)next.focus({preventScroll:true})};
+  next.onclick=()=>{showPage(page+1);if(next.disabled)prev.focus({preventScroll:true})};
+ }
+ showPage(0);
+ // Extend the hit area radially without changing the represented angle.
+ function indexAt(e){
+  const node=e.target.closest('[data-wedge]');
+  if(node)return +node.dataset.wedge;
+  const box=dial.getBoundingClientRect(),x=(e.clientX-box.left)/box.width-.5,y=(e.clientY-box.top)/box.height-.5;
+  const radius=Math.hypot(x,y);
+  if(radius<.32||radius>.51)return -1;
+  const turn=(Math.atan2(x,-y)/(2*Math.PI)+1)%1;
+  return slices.findIndex(x=>turn<x.end);
+ }
+ dial.onpointermove=e=>{if(e.pointerType!=='touch'){const j=indexAt(e);if(j!==hover)paint(j)}};
+ dial.onpointerleave=()=>paint();
+ function pick(j){
+  if(j<0)return;
+  const k=named.findIndex(x=>x.j===j);
+  if(k>=0&&Math.floor(k/limit)!==page)showPage(Math.floor(k/limit));
+  openPapers(paths[j],j);
+ }
+ dial.onclick=e=>pick(indexAt(e));
+ paths.forEach((path,j)=>{
+  path.onfocus=()=>{
+   paths.forEach((q,k)=>q.setAttribute('tabindex',k===j?'0':'-1'));
+   paint(j);
+  };
+  path.onblur=()=>paint();
+  path.onkeydown=e=>{
+   const delta=({ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1})[e.key];
+   if(delta){e.preventDefault();paths[(j+delta+paths.length)%paths.length].focus({preventScroll:true})}
+   else if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();pick(j)}
+  };
+ });
+
 }
 
 function overview(){
  const {v,s,i,m,z,pooled}=state;
  out('totals',[[z.reports,'papers','studies'],[z.direct_effects,'direct effects','forest'],[z.network_effects,'network inputs','network']].map(([x,t,a])=>`<a href="#${a==='forest'?'studies':a}" data-count="${a}"><strong>${x}</strong>${t}</a>`).join(''));
  const title=D===ROOT?v:ROOT.history.find(a=>a.id===v).snapshot;
- $('checkpoint').textContent=title+' · '+(s==='three'?'Three-arm sets':'All comparisons');
- $('context').textContent=`${v} · ${m==='network'?'Network':models[m].split(' ·')[0]} · ${s==='all'?'All':'Three arms'} · ${label[i]}`;
- const expl={network:'Network estimates',three_level:'Multilevel direct estimates',two_level:'Random-effects direct estimates',fixed:'Fixed-effect direct estimates',unweighted:'Unweighted direct means'};
- $('model-note').textContent=expl[m]+' · Hedges’ g and 95% CI'+(m==='network'&&z.I2!=null?' · I² '+fmt(z.I2,1)+'%':'');
+ $('checkpoint').textContent=title;
+ $('context').textContent=`${v} · ${m==='network'?'Network':models[m].split(' ·')[0]} · ${label[i]}`;
  out('results',pooled.map((a,j)=>{
   const {n,k}=direct(v,s,j,m);
   const tag=a.df<2?'Sparse · df < 2':a.lower>0?['Human–AI higher','AI higher','Human–AI higher'][j]:a.upper<0?['Human higher','Human higher','AI higher'][j]:'CI includes zero';
@@ -201,43 +263,62 @@ function overview(){
    <small class="ci">95% CI ${ci(a)}</small>
    <small class="inputs">${n} direct effects</small><small class="reports">${k} papers${ht}</small><b class="${a.df<2?'neutral':style(a)}">${tag}</b></button>`;
  }).join(''));
- const note=s==='three'?'Three-condition studies · ':'';
- $('selection').textContent=note+(m==='network'?'Counts show direct evidence for each comparison.':'Positive values favour the first condition.');
- exportsFor('results',pooled.map((a,j)=>({...a,direct_reports:direct(v,s,j,m).k,direct_effects:direct(v,s,j,m).n,network_reports:z.reports,network_inputs:z.network_effects,count_scope:m==='network'?'full network':'direct comparison',funnel_center:direct(v,s,j,m).estimate,funnel_model:directModel(m)})));
+ $('selection').textContent=(m==='network'?'':'Positive values favour the first condition.');
 }
-function trend(){
- const hist=ROOT.history;
- out('history',table(['Snapshot','Papers','Direct','Network'],hist.map(r=>[`<button class="link" data-version="${r.id}" aria-pressed="${r.id===state.v}">${esc(r.snapshot)}</button>`,r.reports,r.direct,r.network]),hist.findIndex(r=>r.id===state.v)));
- exportsFor('history',hist,'creativity_version_history');
+// Figure 3a. The reference values below set the plotting scale, not the observed counts.
+function rankColor(score){
+ const blues=[[247,251,255],[222,235,247],[198,219,239],[158,202,225],[107,174,214],[66,146,198],[33,113,181],[8,81,156],[8,48,107]];
+ const t=Math.floor(256*(.25+.68*Math.max(0,Math.min(1,score))))*8/255;
+ const j=Math.floor(t),f=t-j;
+ return 'rgb('+blues[j].map((v,k)=>Math.round(v+(blues[j+1][k]-v)*f)).join(',')+')';
 }
 function network(){
- const {v,s,i,m,z,raw}=state,dm=directModel(m);
- const sets=D.edges.map(e=>raw.filter(r=>r.edge===e));
- const nodes=['Human-AI','Human','AI-only'],titles=['Human–AI','Human','AI'];
- const pos=[[177,54],[53,182],[301,182]],colors=['#0c8285','#124a76','#a06013'];
- const pairs=[[0,1],[2,1],[0,2]];
- const nr=nodes.map((n,j)=>count(raw.filter(r=>pairs[D.edges.indexOf(r.edge)].includes(j))));
- const bubble=nr.map(n=>14+19*Math.sqrt(n/z.reports));
- let image='';
- const league=sets.map((rows,j)=>{
-  const [x,y]=pairs[j].map(n=>pos[n]),a=direct(v,s,j,m),b=summary(v,s,j,'network');
-  const num=count(rows,'key'),xp=(x[0]+y[0])/2,yp=(x[1]+y[1])/2;
-  image+=`<g role="button" tabindex="0" data-edge="${j}"><title>${label[j]} · ${num} comparison sets</title>
-    <path d="M${x.join(' ')}L${y.join(' ')}" stroke="${i===j?'#127b88':'#a5bfd4'}" stroke-width="${2+8*Math.sqrt(num/Math.max(...sets.map(r=>count(r,'key'))))}"/>
-    <rect x="${xp-18}" y="${yp-11}" width="36" height="22" rx="10" fill="white" stroke="#acc5d9"/><text x="${xp}" y="${yp+4}" font-weight="650">${num}</text></g>`;
-  return {comparison:D.edges[j],direct_model:dm,direct_reports:a.k,direct_sets:num,direct_effects:a.n,direct_g:a.estimate,direct_lower:a.lower,direct_upper:a.upper,network_g:b.estimate,network_lower:b.lower,network_upper:b.upper,network_p:b.p,network_df:b.df,network_inputs:z.network_effects};
+ const {v,s,i,m,z,raw}=state;
+ const layout={
+  'AI-only':{x:65,y:54,name:'AI-only'},
+  'Human-AI':{x:245,y:54,name:'Human–AI'},
+  'Human':{x:155,y:210,name:'Human-only'}
+ };
+ const directions={'Human-AI vs Human':[1,.57],'AI-only vs Human':[-1,.57],'Human-AI vs AI-only':[0,-1]};
+ const nodes=[...z.nodes].sort((a,b)=>a.rank-b.rank).map(row=>{
+  const reference=row.node==='Human';
+  return {...row,...layout[row.node],color:reference?'#eeeae5':rankColor(row.rank_score),
+   outline:reference?'#635f5a':'#123f5d',radius:23.5*Math.sqrt(row.k_articles/85)};
  });
- image+=pos.map(([x,y],j)=>`<circle cx="${x}" cy="${y}" r="${bubble[j]}" fill="${colors[j]}"/><text x="${x}" y="${y+5}" style="fill:white;font-size:13px;font-weight:700">${['H+AI','H','AI'][j]}</text><text x="${x}" y="${j===0?14:234}">${titles[j]} · ${nr[j]}</text>`).join('');
- out('diagram',`<svg class="chart" viewBox="0 0 354 250" text-anchor="middle" font-size="13" role="img" aria-label="Direct comparisons and papers by condition">${image}</svg>`);
- const rank=[...z.nodes].sort((a,b)=>a.rank-b.rank).map(r=>({node:r.node,rank:r.rank,rank_score:r.rank_score,reports:nr[nodes.indexOf(r.node)],network_inputs:z.network_effects}));
- out('ranks','<h3>Network ranking</h3>'+table(['Condition','Rank','P-score',''],rank.map(r=>[titles[nodes.indexOf(r.node)],r.rank,fmt(r.rank_score),`<span class="bar" style="min-width:50px"><i style="width:${100*r.rank_score}%"></i></span>`]))+'<p class="note">Higher P-scores indicate a higher relative rank.</p>');
- $('network-context').textContent=`${z.network_effects} network inputs from ${z.direct_effects} direct effects · Nodes show papers and edges show comparison sets.`;
- out('league',table(['Comparison','Direct effects','Direct g [95% CI]','Network g [95% CI]'],league.map((a,j)=>[`<button class="link" data-edge="${j}">${label[j]}</button>`,a.direct_effects,show(direct(v,s,j,m)),show(summary(v,s,j,'network'))]),i));
- $('network-note').textContent='Direct model · '+models[dm]+'. The network estimates human–AI vs AI through the shared human reference.';
- const base=`creativity_${v}_${s}`;
- exportsFor('rank',context(v,s,rank),base+'_pscores');
- exportsFor('league',context(v,s,league),base+'_'+dm+'_vs_network');
- exportsFor('inputs',context(v,s,raw.filter(x=>x.network).map(x=>({id:x.id,key:x.key,effect:x.effect,edge:x.edge,net_g:x.net_g,net_v:x.net_v,group:x.group,doi:ref.get(x.id).doi}))),base+'_network_inputs');
+ const links=D.edges.map((edge,j)=>{
+  const rows=raw.filter(r=>r.edge===edge),sets=count(rows,'key');
+  const [u,w]=edge.split(' vs ').map(n=>layout[n]);
+  const [sx,sy]=directions[edge];
+  const x=(u.x+w.x)/2+sx*19,y=(u.y+w.y)/2+sy*(sx?19:14);
+  const weight=1.2*(.85+5*Math.sqrt(sets/85));
+  const path=`M${u.x} ${u.y}L${w.x} ${w.y}`;
+  const tip=`${label[j]} · ${sets} comparison sets · ${count(rows)} papers · ${rows.length} direct effects`;
+  return {j,n:rows.length,svg:`<g class="comparison-line" role="button" data-edge="${j}" tabindex="0" aria-pressed="${j===i}" aria-label="${tip}">
+   <title>${tip}</title>
+   <path class="ink" d="${path}" fill="none" stroke="#a7adb2" stroke-linecap="round" stroke-width="${weight.toFixed(3)}"/>
+   <path class="hit" d="${path}" fill="none" stroke="transparent" stroke-width="50" pointer-events="stroke"/>
+   <text class="edge-number" x="${x}" y="${y}" dominant-baseline="central">${sets}</text>
+  </g>`};
+ });
+ const dots=nodes.map(n=>`<g class="paper-node" data-node="${n.node}">
+  <title>${n.name} · ${n.k_articles} papers · P-score ${fmt(n.rank_score)}</title>
+  <circle cx="${n.x}" cy="${n.y}" r="${n.radius}" fill="${n.color}" stroke="${n.outline}" stroke-width="1.3"/>
+  <text x="${n.x}" y="${n.node==='Human'?257:16}">${n.name}</text>
+ </g>`).join('');
+ out('diagram',`<svg class="chart network-plot" viewBox="0 0 310 265" text-anchor="middle" role="group" aria-label="Evidence network">
+  <desc>Circle area shows the number of papers. Line weight and numbers show direct comparison sets. Select a line to change the comparison.</desc>
+  ${links.map(x=>x.svg).join('')}${dots}
+ </svg>`);
+ out('ranks','<h3>Network ranking</h3>'+table(['Condition','Papers','Rank','P-score'],nodes.map(r=>[
+   `<span class="rank-name"><i aria-hidden="true" style="background:${r.color};border-color:${r.outline}"></i>${r.name}</span>`,
+   r.k_articles,r.rank,`<span class="score-value">${fmt(r.rank_score)}<span class="bar" aria-hidden="true"><i style="width:${r.rank_score*100}%"></i></span></span>`
+ ])));
+ const rows=links.map(({j,n})=>`<tr class="${j===i?'selected':''}">
+  <td><button class="link" data-edge="${j}" aria-pressed="${j===i}">${label[j]}</button></td>
+  <td>${n}</td><td>${show(direct(v,s,j,m))}</td><td>${show(summary(v,s,j,'network'))}</td></tr>`).join('');
+ out('league',`<div class="gridbox"><table aria-label="Direct and network estimates">
+ <thead><tr><th scope="col" rowspan="2">Comparison</th><th scope="col" rowspan="2">Direct effects</th><th colspan="2" scope="colgroup">Hedges’ <i>g</i> [95% CI]</th></tr>
+ <tr><th scope="col">Direct</th><th scope="col">Network</th></tr></thead><tbody>${rows}</tbody></table></div>`);
 }
 
 
@@ -247,7 +328,7 @@ function citation(x){
 }
 function details(x){
  const r=ref.get(x.id);
- const fields=[['Paper ID',r.report_id],['Paper’s generators · selected comparison',paperFields(x.id,x.edge).generators],['Outcome',D.annotations[x.effect]?.outcome],['Location',D.annotations[x.effect]?.locator],['Indicator',x.mod_outcome_family||'Uncoded'],['Task',x.mod_task_family||'Uncoded'],['Design',x.mod_design||'Uncoded'],['Rater',x.mod_rater_type||'Uncoded'],['Domain',x.mod_domain_breadth||'Uncoded'],['Model family · analysis',(x.mod_ai_model_family3||'').replace('Sparse non-LLM/multiple-model category','Non-LLM or multiple models')],['Collaboration',x.mod_collaboration_family4||(x.edge==='AI-only vs Human'?'Not applicable':'Unspecified')],['Comparison',x.edge],['Generating units',D.annotations[x.effect]?.units],['Effect source',D.annotations[x.effect]?.basis],['Set',x.key],['Effect ID',x.effect],
+ const fields=[['Paper ID',r.report_id],['Paper’s generators · selected comparison',paperFields(x.id,x.edge).generators],['Outcome',D.annotations[x.effect]?.outcome],['Location',D.annotations[x.effect]?.locator],['Indicator',x.mod_outcome_family||'Uncoded'],['Task',x.mod_task_family||'Uncoded'],['Design',x.mod_design||'Uncoded'],['Rater',x.mod_rater_type||'Uncoded'],['Domain',x.mod_domain_breadth||'Uncoded'],['Model family · moderator',(x.mod_ai_model_family3||'').replace('Sparse non-LLM/multiple-model category','Non-LLM or multiple models')],['Collaboration',x.mod_collaboration_family4||(x.edge==='AI-only vs Human'?'Not applicable':'Unspecified')],['Comparison',x.edge],['Generating units',D.annotations[x.effect]?.units],['Effect source',D.annotations[x.effect]?.basis],['Set',x.key],['Effect ID',x.effect],
  ['Direct g',`${fmt(x.g)} · sampling variance ${fmt(x.v,7)}`],
  ['Network',x.network?`g = ${fmt(x.net_g)} · sampling variance ${fmt(x.net_v,7)}`:'Direct comparison only'],
 ];
@@ -255,13 +336,10 @@ function details(x){
  out('detail-body',`<p>${entry(r)}</p><dl>${fields.filter(x=>x[1]).map(([title,t])=>`<dt>${title}</dt><dd>${esc(t)}</dd>`).join('')}</dl>`);
  $('detail').showModal();
 }
-function effectsCSV(rows){
- return context(state.v,state.s,rows.map(x=>({...x,...paperFields(x.id,x.edge),...(D.coding?.[x.effect]||{}),outcome:D.annotations[x.effect]?.outcome,source_location:D.annotations[x.effect]?.locator,n_first:D.annotations[x.effect]?.n1,n_second:D.annotations[x.effect]?.n0,units:D.annotations[x.effect]?.units,statistic:D.annotations[x.effect]?.basis,lower:x.g-1.96*Math.sqrt(x.v),upper:x.g+1.96*Math.sqrt(x.v),label:ref.get(x.id).label,doi:ref.get(x.id).doi})));
-}
 function forest(){
- const {v,s,i,m,selected:a}=state;
+ const {v,s,m}=state,i=+$('forest-edge').value,a=state.pooled[i];
  const order=$('sort').value;
- individual=[...state.rows].sort((a,b)=>order==='name'?ref.get(a.id).label.localeCompare(ref.get(b.id).label):a[order]-b[order]);
+ individual=records(v,s,i).sort((a,b)=>order==='name'?ref.get(a.id).label.localeCompare(ref.get(b.id).label):a[order]-b[order]);
  const lo=Math.min(0,...individual.map(r=>r.g-1.96*Math.sqrt(r.v)));
  const hi=Math.max(0,...individual.map(r=>r.g+1.96*Math.sqrt(r.v)));
  const least=Math.min(...individual.map(x=>x.v));
@@ -272,7 +350,7 @@ function forest(){
  const plotWidth=Math.max(75,$('forest-frame').clientWidth*(innerWidth<630?.40:.55)),scale=500/plotWidth;
  const row=(tag,attr,left,inner,right)=>`<${tag} class="frow" ${attr}><span>${left}</span>${graph(inner)}<span>${right}</span></${tag}>`;
  const ticks=[min,0,max].filter((a,j,r)=>r.indexOf(a)===j).map(g=>`<text x="0" y="17" transform="translate(${X(g)} 0) scale(${scale} 1)" text-anchor="${g===min?'start':g===max?'end':'middle'}" font-size="10" fill="#325575">${g}</text>`).join('');
- out('axis',row('div','','Paper',ticks,'g [95% CI]'));
+ out('axis',row('div','','Paper',ticks,'<span class="es-unit">Hedges’ <i>g</i></span> <span class="es-confidence">[95% CI]</span>'));
  out('rows',individual.map((r,j)=>{
   const gap=1.96*Math.sqrt(r.v),size=3+8*Math.pow(least/r.v,.25);
   return row('button',`data-detail="${j}" title="${esc(citation(r))}"`,esc(ref.get(r.id).label),
@@ -283,20 +361,20 @@ function forest(){
  $('forest-frame').style.setProperty('--gutter',($('rows').offsetWidth-$('rows').clientWidth)+'px');
  const u=X(a.estimate);
  out('diamond',row('div','',m==='network'?'Network':'Pooled',`<path d="M${X(a.lower)} 13L${u} 5L${X(a.upper)} 13L${u} 21Z" fill="#08736c" stroke="#08736c" stroke-width="1.5"/>`,`<b>${signed(a.estimate)}</b> ${ci(a)}`));
- $('forest-context').textContent=label[i]+(m==='network'?' · Direct effects and network diamond':' · Direct effects and pooled diamond');
- out('estimate',`<strong class="${style(a)}"><i>g</i> = ${signed(a.estimate)} ${ci(a)}</strong><small>${models[m]+' · 95% CI'} · ${individual.length} direct effects from ${count(individual)} papers</small>`);
- exportsFor('effects',effectsCSV(individual));
+ out('estimate',`<strong class="${style(a)}"><span class="es-unit">Hedges’ <i>g</i></span> = ${signed(a.estimate)} ${ci(a)}</strong>`);
 }
 function funnel(){
- const {i,m,selected:a}=state;
+ const {v,s,m}=state,i=+$('funnel-edge').value,a=state.pooled[i];
+ funnelRows=records(v,s,i).sort((x,y)=>x.g-y.g);
+ const funnelCenter=direct(v,s,i,m)?.estimate;
  const mobile=innerWidth<630,W=mobile?346:630,H=mobile?253:390,L=mobile?53:69,T=16,R=W-20,B=H-46;
- const center=direct(state.v,state.s,i,m)?.estimate;
+ const center=funnelCenter;
  $('funnel').dataset.center=Number.isFinite(center)?String(center):'';
  if(!Number.isFinite(center)){
-  out('funnel',empty('Direct estimate unavailable.'));$('funnel-note').textContent='';$('funnel-context').textContent=label[i];return;
+  out('funnel',empty('Direct estimate unavailable.'));return;
  }
- const high=Math.max(...individual.map(r=>Math.sqrt(r.v)))*1.03;
- const low=Math.min(0,center-1.96*high,...individual.map(r=>r.g)),hi=Math.max(0,center+1.96*high,...individual.map(r=>r.g));
+ const high=Math.max(...funnelRows.map(r=>Math.sqrt(r.v)))*1.03;
+ const low=Math.min(0,center-1.96*high,...funnelRows.map(r=>r.g)),hi=Math.max(0,center+1.96*high,...funnelRows.map(r=>r.g));
  const x=g=>L+6+(R-L-12)*(g-low)/(hi-low),y=t=>T+(B-T)*t/high;
  let svg=`<path d="M${x(center)} ${T}L${x(center-1.96*high)} ${B}L${x(center+1.96*high)} ${B}Z" fill="#f0f4f8" stroke="#a5b6c2"/>
  <path d="M${x(center)} ${T}V${B}" stroke="#29668f" stroke-dasharray="5 3"/><path d="M${L} ${T}V${B}H${R}" stroke="#758b9d" fill="none"/>`;
@@ -304,13 +382,13 @@ function funnel(){
   const g=low+(hi-low)*j/4,t=high*j/4;
   svg+=`<text x="${x(g)}" y="${B+17}" text-anchor="middle">${fmt(g,1)}</text><text x="${L-7}" y="${y(t)+4}" text-anchor="end">${fmt(t,2)}</text>`;
  }
- svg+=individual.map((r,j)=>`<circle data-detail="${j}" cx="${x(r.g)}" cy="${y(Math.sqrt(r.v))}" r="${mobile?3:4.2}" fill="#19598e" opacity=".46"><title>${esc(citation(r))} · SE ${fmt(Math.sqrt(r.v))}</title></circle>`).join('');
- $('funnel-context').textContent=`${label[i]} · ${individual.length} direct effects`;
- out('funnel',`<svg class="chart" role="img" aria-label="Direct effect sizes by standard error" viewBox="0 0 ${W} ${H}" font-size="${mobile?11:13}" style="max-width:610px">${svg}<text x="${(R+L)/2}" y="${H-6}" text-anchor="middle">Hedges’ g</text><text transform="translate(15 ${(T+B)/2}) rotate(-90)" text-anchor="middle">Standard error</text></svg>`);
- $('funnel-note').textContent='Direct centre · '+models[directModel(m)]+' · g = '+fmt(center)+' · Shading ±1.96 SE';
+ svg+=funnelRows.map((r,j)=>`<circle data-detail="${j}" cx="${x(r.g)}" cy="${y(Math.sqrt(r.v))}" r="${mobile?3:4.2}" fill="#19598e" opacity=".46"><title>${esc(citation(r))} · SE ${fmt(Math.sqrt(r.v))}</title></circle>`).join('');
+
+ out('funnel',`<svg class="chart" role="img" aria-label="Funnel plot. ${esc(label[i])}. ${'Direct estimate'}, g = ${fmt(center)}. The shaded region extends 1.96 standard errors on either side." viewBox="0 0 ${W} ${H}" font-size="${mobile?11:13}" style="max-width:610px">${svg}<text x="${(R+L)/2}" y="${H-6}" text-anchor="middle">Hedges’ g</text><text transform="translate(15 ${(T+B)/2}) rotate(-90)" text-anchor="middle">Standard error</text></svg>`);
+
 }
 function modTable(rows){
- return table(['Level','g [95% CI]','p','Papers / effects'],rows.map(a=>[esc(a.level).replaceAll('/','/<wbr>'),show({estimate:a.estimate,lower:a.ci_lb,upper:a.ci_ub}),pv(a.p_value),`${a.articles||'—'} / ${a.effect_sizes||'—'}`]));
+ return table(['Level','<span class="es-unit">Hedges’ <i>g</i></span> <span class="es-confidence">[95% CI]</span>','<i>p</i>','Papers / effects'],rows.map(a=>[esc(a.level).replaceAll('/','/<wbr>'),show({estimate:a.estimate,lower:a.ci_lb,upper:a.ci_ub}),pv(a.p_value),`${a.articles||'—'} / ${a.effect_sizes||'—'}`]));
 }
 function legacyModerators(){
  const {v,s,i,m}=state,model=directModel(m),factor=$('factor').value;
@@ -318,10 +396,7 @@ function legacyModerators(){
  const filter=x=>x.moderator===factor;
  const levels=get('levels').filter(filter),omni=get('omnibus'),coverage=get('coverage');
  const c=coverage.find(filter),q=omni.find(filter);
- const augment=r=>({version:v,subset:s,comparison:D.edges[i],model,...r});
- exportsFor('coverage',coverage.map(r=>augment({...r,...omni.find(x=>x.moderator===r.moderator)})));
- exportsFor('moderators',levels.map(r=>augment({...r,p_omnibus:q?.p_omnibus,df_denom:q?.df_denom})),`creativity_${v}_${s}_${model}_${i}_${factor}`);
- $('mod-intro').textContent=`${label[i]} · Direct ${models[model]}. `;
+ $('mod-intro').textContent=label[i];
  if(!c){out('mods',empty('No subgroup analysis in this snapshot.'));return}
  const support=`${c.coded_effects}/${c.all_effects} effects coded · ${c.coded_reports}/${c.all_reports} papers · ${c.retained_levels} supported levels`;
  const test=q?.status==='ok'?`F(${q.df_num}, ${fmt(q.df_denom,2)}) = ${fmt(q.Fstat,2)}, p ${q.p_omnibus<.001?'':'= '}${pv(q.p_omnibus)} · ${q.articles} papers, ${q.effect_sizes} effects${q.df_denom<2?' · Very low df':''}`:q?'Insufficient degrees of freedom for the joint test.':'';
@@ -336,9 +411,8 @@ function moderators(){
   legacyModerators();return;
  }
  if(i!==0){
-  $('mod-intro').textContent=label[i]+' · Direct comparison';
+  $('mod-intro').textContent=label[i];
   $('mod-tools').hidden=true;
-  exportsFor('coverage',[]);exportsFor('moderators',[]);
   out('mods','<p class="mod-scope">Moderator analyses cover human–AI vs human. <button class="link" data-primary>View analysis →</button></p>');
   return;
  }
@@ -353,20 +427,17 @@ function moderators(){
  }
  const r=tests.find(q=>q.id===choice.value);
  const tLabel=r.type==='categorical'?'Between groups':'Slope';
- const filename='creativity_'+v+'_'+s+'_'+dm+'_'+edgeCodes[i]+'_';
- const base={version:v,subset:s,comparison:D.edges[i],model:dm};
- const headers=tests.map(t=>({...base,moderator:t.id,title:t.title,type:t.type,articles:t.articles,comparison_sets:t.sets,effect_sizes:t.k,Fstat:t.F,df_num:t.df1,df_denom:t.df2,p_omnibus:t.p,BH24:t.bh,contrast:t.contrast,delta_lb:t.lo,delta_ub:t.hi,note:t.note}));
- exportsFor('coverage',headers,filename+'all_tests');
- exportsFor('moderators',r.groups.map(g=>({...base,moderator:r.id,level:g.label,articles:g.articles,comparison_sets:g.sets,effect_sizes:g.k,estimate:g.g,ci_lb:g.lo,ci_ub:g.hi,se:g.se,df:g.df,p_value:g.p,p_omnibus:r.p,BH24:r.bh})),filename+r.id);
- $('mod-intro').textContent=label[i]+' · Direct '+models[dm]+' · '+(s==='three'?'Three conditions':'All conditions');
- const equalP=p=>p==null?'—':(p<.001?'':'= ')+pv(p);
+ $('mod-intro').textContent=label[i];
  const gcell=(z,lo,hi)=>show({estimate:z,lower:lo,upper:hi});
- const test=r.p===null?'<p class="caption">Insufficient coverage</p>':`<div class="mod-test"><div><small>${tLabel}</small><strong>F(${r.df1}, ${fmt(r.df2,2)}) = ${fmt(r.F,2)}</strong></div><div><small>Joint test</small><strong>p ${equalP(r.p)}</strong></div>${r.bh==null?'':`<div><small>BH adjusted</small><strong>${pv(r.bh)}</strong></div>`}<div><small>Evidence</small><strong>${r.articles} papers · ${r.k} effects</strong></div></div>`;
- const tab=r.groups.length?table([r.type==='continuous'?'Coefficient':'Level',r.type==='continuous'?'Estimate [95% CI]':'g [95% CI]','p vs 0','Papers / effects'],r.groups.map(g=>[esc(g.label),gcell(g.g,g.lo,g.hi),pv(g.p),g.articles+' / '+g.k])):'';
+ const test=r.p===null?'<p class="caption">Insufficient coverage</p>':`<div class="mod-test">
+ <div><small>${tLabel}</small><strong>F(${r.df1}, ${fmt(r.df2,2)}) = ${fmt(r.F,2)}</strong></div>
+ <div><small><i>p</i></small><strong data-mod-p>${pv(r.p)}</strong></div>
+ <div><small>Evidence</small><strong>${r.articles} papers · ${r.k} effects</strong></div></div>`;
+ const tab=r.groups.length?table([r.type==='continuous'?'Coefficient':'Level',r.type==='continuous'?'Estimate [95% CI]':'<span class="es-unit">Hedges’ <i>g</i></span> <span class="es-confidence">[95% CI]</span>','<i>p</i>','Papers / effects'],r.groups.map(g=>[esc(g.label),gcell(g.g,g.lo,g.hi),pv(g.p),g.articles+' / '+g.k])):'';
  const delta=(r.type==='categorical'&&r.contrast!=null)?`<p class="note">First minus second · Δg ${gcell(r.contrast,r.lo,r.hi)}</p>`:'';
  out('mods',test+`<p class="caption">${esc(r.note)}</p>`+tab+delta);
  out('mod-summary','<details id="all-tests"><summary>All moderator tests · '+supported.length+' of '+tests.length+' estimable</summary>'+
- table(['Moderator','Papers','Effects','p',...(tests.some(t=>t.bh!=null)?['BH adjusted']:[])],tests.map(x=>[`<button class="link" data-pick="${x.id}">${esc(x.title)}</button>`,x.articles??'—',x.k??'—',pv(x.p),...(tests.some(t=>t.bh!=null)?[pv(x.bh)]:[])]),tests.indexOf(r))+'</details>');
+ table(['Moderator','Papers','Effects','<i>p</i>'],tests.map(x=>[`<button class="link" data-pick="${x.id}">${esc(x.title)}</button>`,x.articles??'—',x.k??'—',pv(x.p)]),tests.indexOf(r))+'</details>');
  $('all-tests').querySelectorAll('[data-pick]').forEach(el=>el.onclick=()=>{choice.value=el.dataset.pick;moderators();$('moderator').scrollIntoView({block:'start'});choice.focus({preventScroll:true})});
 }
 function switchSnapshot(v){
@@ -374,85 +445,74 @@ function switchSnapshot(v){
  ref=new Map(D.refs.map(a=>[a.report_id,a]));
  const current=D===ROOT,row=ROOT.history.find(x=>x.id===v);
  $('notice').textContent=current?'Archived v35':'Archived snapshot';
- $('snapshot-date').textContent=current?'27 Dec 2026':'Version history';
- $('snapshot-date').href=current?'#updates':'#trend';
- $('method-version').textContent=$('foot-version').textContent=row.snapshot+' · '+row.reports+' papers';
- $('model-method').textContent=current?'Each paper has one category. Multiple / mixed includes more than one generator or configuration. ChatGPT without a version retains its own label. Unreported covers unidentified single systems. Select a category for individual tools.':v==='v33'?'These are the broader model groups recorded in this snapshot.':'This archive retains the original publication years. Detailed paper-level model codes were not part of this release.';
- $('mod-method').textContent=current?'For human–AI vs human, we test group differences or a continuous slope with CR2 and the HTZ correction. Additional categorical levels require five papers each. The main analysis adjusts across the 24 estimable manuscript tests using Benjamini–Hochberg. Table S2 model families are separate from this adjustment and from the descriptive model chart.':'Archived subgroup tests use the categories, population and coverage rules available at that time.';
- $('fit-method').textContent=(current?'REML with nested intercepts for report family, comparison set and effect. Working correlation 0.60 with adjustments for sample overlap. Highest-level CR2 intervals.':'The estimates, model fits and degrees of freedom come from this archived snapshot.')+' Fixed and unweighted estimates use inverse-variance and equal weights, respectively.';
- out('audit-method',current?`<p>${row.reports} papers form ${D.cases[v].all.clusters} analysis clusters. Two papers share recruitment. In Lee, 40 repeated assignments link experiments. The network accounts for shared controls. Participant totals cannot be inferred by summing effect counts.</p>
- <p>Paired designs retain marginal standardization and the original working variances. For Guo, Oruç and C. Yang, each condition has one class. ICC adjustments address precision, while class and condition remain confounded. Other borrowed ICCs cover Gualli, Wang and Rahman. Wu uses a proxy SD. Fisher and Tang use allocation bounds. Altukhova uses a reported p-value threshold.</p>
- <p>The second extraction reconciled source tables, figures and author data. AutoDraw matched pre-drawn graphics and was excluded. One report remains qualitative because the reported sample and test statistics conflict. Independent human double review is pending.</p>`:'<p>Open a paper or effect to see the available source fields for this snapshot. Its identifiers and classifications are specific to that version.</p>');
- const allRows=records(v,'all'), dropped=allRows.filter(x=>!x.network).length;
- $('paper-counts').textContent=`The full dataset contains ${count(allRows)} distinct papers. A paper can contribute to more than one comparison. For ${dropped} three-arm outcomes, the network uses two contrasts against the human group. The third contrast stays in the direct analysis. This gives ${allRows.length} direct effects and ${allRows.length-dropped} network inputs.`;
- $('audit-log').hidden=!D.review.length;$('search-details').hidden=!D.searchLog.length;
- $('no-log').hidden=!!D.review.length;$('no-log').textContent='This archive includes the quantitative bibliography only.';
- $('search-caption').textContent='Targeted searches and citation checks · '+D.searchLog.reduce((n,x)=>n+Number(x.records),0).toLocaleString('en')+' records before deduplication. Monthly validation checks the saved snapshot. New searches run separately.';
- $('review-query').value='';$('query').value='';
- updates();
+ $('snapshot-date').textContent=current?'27 December 2026':'Archived snapshot';
+
+ $('foot-version').textContent=row.snapshot+' · '+row.reports+' papers';
+ $('query').value='';
 }
 
 function references(){
  const {v,s,rows,raw}=state;
  const q=$('query').value.trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//,'');
  const all=evidenceScope==='all',r=all?raw:rows;
- $('scope').value=$('review-type').value=all?'all':String(state.i);
+ $('scope').value=all?'all':String(state.i);
  const idset=new Set(r.map(x=>x.id));
- visible=D.refs.filter(a=>idset.has(a.report_id)&&[a.label,a.citation,a.report_id,a.doi,a.year,paperFields(a.report_id,all?'':D.edges[state.i]).generators].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.label.localeCompare(b.label));
+ visible=D.refs.filter(a=>idset.has(a.report_id)&&[a.label,a.citation,a.report_id,a.doi,a.year,paperFields(a.report_id,all?'':D.edges[state.i]).search].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.label.localeCompare(b.label));
  const how=$('bibsort').value,freq=new Map();
  r.forEach(t=>freq.set(t.id,(freq.get(t.id)||0)+1));
  if(how!=='author')visible.sort((x,y)=>how==='count'?freq.get(y.report_id)-freq.get(x.report_id):how==='year'?y.year-x.year:x.year-y.year);
- const found=new Set(visible.map(x=>x.report_id)),selected=r.filter(x=>found.has(x.id));
- const nCites=visible.filter(x=>x.doi).length;
- const other=visible.filter(x=>!x.doi&&x.source_url).length;
- const line=[paperCount(visible.length,D.review.length),units(selected.length,'direct effect'),units(nCites,'DOI')];
- if(other)line.push(units(other,'other link'));
- if(s==='three')line.unshift('Three-arm sets');
- $('matches').textContent=$('review-count').textContent=line.join(' · ');
- const grouped=new Map();
- selected.forEach(r=>{if(!grouped.has(r.id))grouped.set(r.id,[]);grouped.get(r.id).push(r)});
+ const matches=$('matches');
+ const noun=visible.length===1?'paper':'papers';
+ matches.textContent=(q||!all)&&visible.length?visible.length+' '+noun:'';
  out('refs',visible.map((a,j)=>{
-  const n=grouped.get(a.report_id).length;
-  return `<div class="ref">${entry(a)}<small><button class="link" data-ref="${j}">${n} effect${n>1?'s':''}</button>${esc(a.report_id)}${a.doi?' · '+esc(a.doi):''}</small></div>`;
- }).join('')||empty('No matches in this selection.'));
+  const n=freq.get(a.report_id);
+  const name=esc('View '+n+' effect'+(n>1?'s':'')+' for '+a.label);
+  return `<div class="ref" data-paper-id="${esc(a.report_id)}">
+   <div class="citation">${entry(a)}</div>
+   <button type="button" class="effect-link" data-ref="${j}" aria-label="${name}" title="${name}" aria-haspopup="dialog" aria-controls="detail">
+   <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 6h11M7 12h14M4 18h13"/><g fill="currentColor" stroke="none"><rect x="6" y="3.5" width="5" height="5" rx=".8"/><rect x="13" y="9.5" width="5" height="5" rx=".8"/><rect x="8" y="15.5" width="5" height="5" rx=".8"/></g></svg></button>
+  </div>`;
+ }).join('')||'<p class="empty" role="status">No matching papers.</p>');
  $('refs').scrollTop=0;
- const name=`creativity_${v}_${s}_${all?'all_comparisons':edgeCodes[state.i]}`;
- exportsFor('refs',context(v,s,visible.map(x=>({...x,...paperFields(x.report_id,all?'':D.edges[state.i]),comparison:all?'All comparisons':state.selected.comparison,effect_count:grouped.get(x.report_id).length}))),name+'_reports');
- exportsFor('ref_effects',effectsCSV(selected),name+'_report_effects');
- review(grouped,all,name);
+
 
 }
 function reportDetail(a,across=false){
  const all=across==='all'||(across!=='edge'&&$('scope').value==='all');
  const rows=(all?state.raw:state.rows).filter(x=>x.id===a.report_id);
  const info=paperModel(a.report_id,all?'':D.edges[state.i]);
- const named=[['AI model group',info.model],['Human–AI',info.hai],['AI alone',info.ai],['Generator',!info.hai&&!info.ai&&info.detail],['Model use',all&&state.s==='all'?info.note:'']].filter(x=>x[1]);
+ const named=[['AI models',info.model],['Human–AI',info.hai],['AI alone',info.ai],['Generator',!info.hai&&!info.ai&&info.detail],['Use in study',info.locator||all&&state.s==='all'?info.note:''],['Source',info.locator]].filter(x=>x[1]);
  const modelDetails=named.length?'<dl>'+named.map(([k,n])=>'<dt>'+esc(k)+'</dt><dd>'+esc(n)+'</dd>').join('')+'</dl>':'';
  $('detail-title').textContent=a.label;
- out('detail-body',`<p>${entry(a)}</p>`+modelDetails+table(['Effect · indicator','Comparison','g'],rows.map((x,j)=>[`<button class="link" data-source-row="${j}">${esc(x.effect+(x.mod_outcome_family?' · '+x.mod_outcome_family:''))}</button>`,esc(x.edge),fmt(x.g)])));
+ const meta=[esc(a.report_id),rows.length+(rows.length===1?' effect':' effects'),a.doi?doi(a.doi):''].filter(Boolean).join(' · ');
+ out('detail-body',`<p>${entry(a)}</p><p class="paper-meta">${meta}</p>`+modelDetails+table(['Effect · indicator','Comparison','g'],rows.map((x,j)=>[`<button class="link" data-source-row="${j}">${esc(x.effect+(x.mod_outcome_family?' · '+x.mod_outcome_family:''))}</button>`,esc(x.edge),fmt(x.g)])));
  $('detail-body').querySelectorAll('[data-source-row]').forEach(b=>b.onclick=()=>details(rows[+b.dataset.sourceRow]));
  $('detail').showModal();
 }
-function render(){
- const v=$('version').value,s=$('subset').value,m=$('model').value,i=+$('edge').value;
+function render(event){
+ const v=$('version').value,s='all',m=$('model').value,i=+$('edge').value;
  if(ROOT.archive_versions.includes(v)){
-  const query=new URLSearchParams({snapshot:v,model:m,edge:i,subset:s});
+  const query=new URLSearchParams({snapshot:v,model:m,edge:i});
   $('version').value=ROOT.versions[0];
   location.assign('../archive/?'+query);return;
  }
  if(!state||v!==state.v)switchSnapshot(v);
  const pooled=D.edges.map((_,j)=>summary(v,s,j,m));
+ const syncCharts=!state||v!==state.v||i!==state.i||event?.target?.id==='edge'||!event;
+ if(syncCharts){$('forest-edge').value=$('funnel-edge').value=String(i)}
  state={v,s,i,m,pooled,meta:new Map(D.evidence[v].map(x=>[x.report_id,x])),selected:pooled[i],z:lookup(v)[s],raw:records(v,s),rows:records(v,s,i)};
- overview();evidenceOverview();trend();network();forest();funnel();moderators();references();
+ overview();evidenceOverview();network();forest();funnel();moderators();references();
 }
-out('model',keyed(models));out('edge',options(label));out('factor',keyed(factors));
+out('model',keyed(models));out('edge',options(label));out('forest-edge',options(label));out('funnel-edge',options(label));out('factor',keyed(factors));
 out('version',ROOT.versions.map(v=>`<option value="${v}">${esc(versionNames[v])}</option>`).join(''));
 $('version').value=ROOT.versions[0];
-for(const id of ['version','model','subset','edge'])$(id).onchange=render;
-$('sort').onchange=()=>{forest();funnel()};
+for(const id of ['version','model','edge'])$(id).onchange=render;
+$('sort').onchange=forest;
+$('forest-edge').onchange=forest;
+$('funnel-edge').onchange=funnel;
 $('factor').onchange=moderators;
-$('query').oninput=$('review-query').oninput=paperSearch;
-$('scope').onchange=$('review-type').onchange=scopeChange;
+$('query').oninput=references;
+$('scope').onchange=scopeChange;
 $('bibsort').onchange=references;
 $('edit').onclick=()=>{
  const open=$('filters').classList.toggle('open');
@@ -460,56 +520,32 @@ $('edit').onclick=()=>{
  if(open&&$('filters').getBoundingClientRect().top>innerHeight/2)$('filters').scrollIntoView({block:'start'});
 };
 $('reset').onclick=()=>{evidenceScope='all';
- for(const [id,value] of Object.entries({bibsort:'author',version:ROOT.versions[0],model:'network',edge:'0',subset:'all',scope:'all',sort:'g',factor:'focal_process',query:'','review-query':''}))$(id).value=value;
+ for(const [id,value] of Object.entries({bibsort:'author',version:ROOT.versions[0],model:'network',edge:'0',scope:'all',sort:'g',factor:'focal_process',query:''}))$(id).value=value;
  render();
 };
 $('close').onclick=()=>$('detail').close();
 document.addEventListener('click',event=>{
- if(event.target.closest('a[href="#counting"]'))$('counting').open=true;
- const el=event.target.closest('[data-version],[data-primary],[data-edge],[data-ref],[data-csv],[data-detail],[data-count]');
+ const el=event.target.closest('[data-primary],[data-edge],[data-ref],[data-detail],[data-count]');
  if(!el)return;
  const a=el.dataset;
- if('version' in a){choose('version',a.version);if(a.version===ROOT.versions[0])$('pooled').scrollIntoView({block:'start'})}
  if('primary' in a){choose('edge',0);$('moderator').scrollIntoView({block:'start'})}
- if('edge' in a){const keep=el.closest('#results');choose('edge',a.edge);if(keep)$('results').querySelector('[data-edge="'+a.edge+'"]').focus({preventScroll:true})}
+ if('edge' in a){const keep=el.closest('#results,#diagram,#league');choose('edge',a.edge);if(keep)keep.querySelector('[data-edge="'+a.edge+'"]').focus({preventScroll:true})}
  if('count' in a&&['studies','forest'].includes(a.count)){
-  evidenceScope='all';$('query').value=$('review-query').value='';evidenceOverview();references();
+  evidenceScope='all';$('query').value='';evidenceOverview();references();
  }
- if('csv' in a){const item=downloads[a.csv];csv(item.file,item.rows)}
- if('detail' in a)details(individual[+a.detail]);
+ if('detail' in a)details((el.closest('#funnel')?funnelRows:individual)[+a.detail]);
  if('ref' in a)reportDetail(visible[+a.ref]);
 
 });
 let timer;
-addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{trend();forest();funnel()},100)});
+addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{forest();funnel()},100)});
 
 
-for(const name of ['edge','model','subset']){
+for(const name of ['edge','model']){
  const val=new URLSearchParams(location.search).get(name);
  if([...$(name).options].some(o=>o.value===val))$(name).value=val;
 }
 render();
-function review(grouped,all,name){
- const {v,s,i}=state;
- const rows=visible.map(a=>{
-  const r=decisions.get(a.report_id),items=grouped.get(a.report_id);
-  return {version:v,subset:s,comparison:all?'All comparisons':D.edges[i],...r,
-    direct:items.length,network:items.filter(t=>t.network).length,source_url:a.source_url||''};
- });
- $('review-heading').textContent='Quantitative synthesis · '+paperCount(rows.length,D.review.length);
- out('review-table',rows.length?table(['Paper','Contribution','Basis for inclusion'],rows.map((r,j)=>[
-  entry({...visible[j],citation:r.report})+'<small>'+esc(r.report_id)+'</small>',
-  units(r.direct,'direct effect')+(all?'<small>'+units(r.network,'network input')+'</small>':''),
-  esc(r.reason)])):empty('No matches in this selection.'));
- $('review-table').scrollTop=0;
- exportsFor('review',rows,name+'_included_papers');
-}
-function updates(){
- const n=D.screening_counts;
- $('review-summary').textContent='Full review · '+Object.values(n).reduce((a,b)=>a+b,0)+' records · '+n.quantitative+' quantitative · '+n.include+' qualitative only · '+n.exclude+' excluded or merged · '+n.hold+' unresolved';
- out('search-log',table(['Source or record type','Hits'],D.searchLog.map(x=>[esc(({PMCchain:'PMC citations',Version:'Version checks'})[x.source]||x.source),x.records])));
- exportsFor('searchLog',D.searchLog.map(r=>({version:$('version').value,...r})),'creativity_'+$('version').value+'_search_20261226');
-}
 document.addEventListener('keydown',e=>{
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('svg [tabindex="0"]')){
   e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));

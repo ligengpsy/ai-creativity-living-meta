@@ -89,7 +89,7 @@ td small{display:block;font-size:12px}
 #mods .gridbox+#support{margin-top:10px}
 details{border-top:1px solid var(--b);margin-top:18px;padding-top:12px;font-size:14px}
 summary{font-weight:600;color:var(--link);cursor:pointer;padding:3px 0}
-details p,#methods p{margin:10px auto 0}
+details p{margin:10px auto 0}
 details [open]{margin-top:8px}
 .list{max-height:490px;overflow:auto;overscroll-behavior:contain}
 .ref{padding:12px 15px;overflow-wrap:anywhere;font-size:14px}
@@ -148,7 +148,7 @@ dialog p{margin:14px auto}
  .actions select{max-width:235px;font-size:13px}
  input{font-size:16px}
  .ref{padding:10px;font-size:13px}
- #methods,details{font-size:14px}
+ details{font-size:14px}
  dl{grid-template-columns:83px 1fr;gap:9px;font-size:13px}
  dialog{padding:20px 15px}
 }
@@ -196,3 +196,186 @@ dialog p{margin:14px auto}
  .emblem{width:172px;margin:6px auto}
  .date{margin:13px auto 9px}
 }
+
+#filters #selectors{grid-template-columns:1fr 1.1fr 1.2fr;gap:16px}
+#filters #selectors label{min-width:0}
+#filters #selectors select{max-width:100%}
+#filters.open #selectors {gap:10px}
+#network .twocol{margin-bottom:14px}
+#league{margin-bottom:0}
+#network #diagram circle{cursor:help}
+#network #diagram text{pointer-events:none}
+#home .meta-line{margin-top:16px}
+#home .date time{font-weight:550}
+#home .project-links{margin-top:5px}
+#home nav{gap:0 16px}
+#evidence .ev-overview-pair{margin-bottom:0}
+#forest .actions:has(#sort){margin:14px auto}
+#mod-tools label{align-items:center}
+#filters .compact{gap:9px}
+@media(max-width:910px){
+ #home nav{display:flex;flex-flow:row wrap;justify-content:center;gap:0 9px;max-width:100%}
+}
+@media(min-width:826px) and (max-width:850px){
+ #filters #selectors{gap:9px}
+ #filters #selectors select{font-size:14px}
+}
+@media(max-width:825px){
+ #filters.open #selectors{display:grid;grid-template-columns:minmax(0,1fr)}
+ #filters.open #selectors label{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center}
+ #filters.open #selectors select{margin-top:0;width:100%}
+ #home nav{max-width:490px;gap:0 6px}
+ #home nav a{min-height:40px;font-size:14px}
+}
+@media(max-width:670px){
+ #filters.open #selectors label{grid-template-columns:85px minmax(0,1fr);text-wrap:balance}
+ #home nav{max-width:435px;gap:0 5px}
+ #home nav a{font-size:13px;padding-inline:4px}
+ #home .short-name{display:inline}#home .wide-name{display:none}
+}
+@media(max-width:435px){
+ #home nav{gap:0 4px;max-width:352px}
+ #home nav a{padding-inline:5px;font-size:12.8px}
+}
+@media(max-width:370px){
+ #home nav{gap:0 3px;max-width:305px}
+ #home nav a{padding-inline:3px;font-size:12px}
+ #filters.open #selectors label{grid-template-columns:73px minmax(0,1fr)}
+}
+
+@media(max-width:825px){
+ #home .project-links+nav{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-evenly;gap:0}
+ #home .project-links+nav a{min-height:44px;justify-content:center}
+ #foot-version{line-height:1.55;text-wrap:balance}
+}
+@media(max-width:410px){
+ #home .project-links+nav a{padding-inline:3px}
+}
+
+/* Keep one citation per row. The secondary action opens this paper's effect table. */
+#matches:empty,#selection:empty{display:none}
+#studies .actions:has(#query){display:grid;grid-template-columns:minmax(0,1fr) minmax(194px,auto) minmax(132px,auto);gap:9px}
+#studies .actions #query,#studies .actions #scope,#studies .actions #bibsort{width:100%;max-width:none;min-width:0}
+#studies .actions:not(:has(#bibsort)) #scope{grid-column:2/-1}
+#studies #matches{margin:5px auto 11px;font-variant-numeric:tabular-nums}
+#refs .ref{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:12px;padding:14px 8px 14px 15px}
+#refs .citation{min-width:0;overflow-wrap:anywhere;line-height:1.5}
+#refs .citation a{color:#114f84;font-weight:450}
+#refs .ref:hover,#refs .ref:focus-within{background:#f7fafd}
+#refs .effect-link,#contact .to-top{display:inline-flex;align-items:center;justify-content:center;color:#45698b;border-radius:8px;width:44px;height:44px;min-width:44px;min-height:44px;margin:0;padding:0;border:0;background:none;box-shadow:none}
+#refs .effect-link:hover,#refs .effect-link:focus-visible,#contact .to-top:hover,#contact .to-top:focus-visible{background:#e3f0fd;color:#004c92}
+#refs .effect-link:focus-visible,#contact .to-top:focus-visible{outline:2px solid #1268b4;outline-offset:-2px}
+#detail-body .paper-meta{color:var(--muted);font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+#contact{position:relative;padding:28px 64px 31px}
+#contact #contact-title{font-size:20px;margin-bottom:7px}
+#contact .to-top{position:absolute;right:max(12px,calc((100% - 932px)/2));top:calc(50% - 22px);border:1px solid #d0dfed;border-radius:50%}
+#contact p{margin:0 auto}
+#evidence .ev-annual .ev-annual-head{align-items:center}
+#evidence .ev-annual .ev-annual-head h3{margin:0;text-wrap:balance}
+#evidence .ev-annual .ev-chart{margin-top:22px}
+@media(max-width:720px){
+ #studies .actions:has(#query){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+ #studies .actions #query{grid-column:1/-1;font-size:16px}
+ #studies .actions #scope,#studies .actions #bibsort{font-size:14px;padding-inline:8px 3px;min-height:44px}
+ #studies .actions:not(:has(#bibsort)) #scope{grid-column:1/-1}
+ #refs .ref{gap:4px;padding:12px 3px 12px 10px}
+ #contact{padding:23px 14px 16px}
+ #contact .to-top{position:static;margin-top:14px}
+ #contact p{text-wrap:balance}
+}
+@media(max-width:410px){
+ #studies .actions #scope,#studies .actions #bibsort{font-size:13px;padding-inline:5px 2px}
+}
+@media(max-width:365px){
+ #studies .actions:has(#query){grid-template-columns:minmax(0,1fr)}
+ #studies .actions #scope,#studies .actions #bibsort{font-size:14px}
+ #home .meta-line .date{font-size:11.7px;text-wrap:balance}
+}
+@media print{#contact .to-top,#refs .effect-link{display:none}}
+
+#pooled #results{margin-top:20px}
+#network .twocol{margin:22px auto 20px;grid-template-columns:minmax(0,1fr) minmax(0,1.18fr);gap:clamp(16px,3vw,40px)}
+#network #diagram .network-plot{display:block;max-width:328px;width:100%;height:auto;overflow:visible;font-family:Arial,"Segoe UI",sans-serif}
+#network #diagram .paper-node text{fill:#172331;font-size:14px;font-weight:500}
+#network #diagram .edge-number{fill:#475868;font-size:13.5px;font-weight:500;pointer-events:all;cursor:pointer}
+#network #diagram g[aria-pressed="true"] .edge-number{font-weight:700;fill:#174d77}
+#network #diagram g[aria-pressed="true"] .ink{stroke:#8e9fae}
+#network #diagram .comparison-line{cursor:pointer;outline:none}
+#network #diagram .comparison-line .hit{stroke:transparent;opacity:0;pointer-events:stroke;stroke-dasharray:none}
+#network #diagram .comparison-line:is(:hover,:focus-visible) .ink{stroke:#447ca3}
+#network #diagram .comparison-line:is(:hover,:focus-visible) .edge-number{fill:#073f69;text-decoration:underline}
+#network #diagram .comparison-line:focus-visible .ink{stroke-dasharray:6 3}
+@media(forced-colors:active){#network #diagram .comparison-line:focus-visible{outline:2px solid Highlight}}
+#ranks h3{font-size:16px;text-align:center;margin:0 0 14px}
+#ranks .rank-name,#ranks .score-value{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+#ranks .rank-name i{width:10px;height:10px;box-sizing:border-box;border:1px solid;border-radius:50%;flex:none}
+#ranks .bar{width:clamp(40px,4.3vw,68px);background:#e6edf3;flex:none}
+#ranks .bar i{background:#447da8}
+#ranks td,#ranks th{padding-block:11px}
+#network #league .gridbox{margin:0}
+#network #league thead th{padding-block:5px}
+#network #league th[colspan]{text-align:center;border-bottom:1px solid #d2dfeb}
+#network #league thead tr:nth-child(2) th{padding-inline:5px;text-align:center}
+#network #league tbody td{padding-block:11px}
+#network #league td:first-child button{text-align:left}
+#network #league .bound{display:inline-block}
+#forest #estimate{padding:9px 5px;background:#f2f6fa}
+#forest #estimate strong{font-size:21px}
+#axis .frow>span:last-child,.es-unit,.es-confidence{white-space:nowrap}
+#axis .frow>span:last-child{white-space:normal}
+@media(max-width:880px){
+ #network .twocol{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:15px}
+ #ranks .bar{width:36px}
+ #ranks th,#ranks td{padding-inline:5px;font-size:12px}
+ #ranks .rank-name,#ranks .score-value{gap:5px}
+ #network #league td .bound{display:block}
+}
+@media(max-width:720px){
+ #network .twocol{display:block;margin:18px auto 14px}
+ #network #diagram .network-plot{max-width:291px}
+ #ranks h3{font-size:15px;margin:16px auto 8px}
+ #ranks .gridbox{margin-top:0}
+ #network #ranks th,#network #ranks td{padding-block:8px}
+ #ranks .bar{width:46px}
+ #network #league tbody td{padding-block:8px}
+ #network #league thead th{padding-inline:4px}
+ #network #league thead th:first-child{padding-left:6px}
+ #network #league .bound{white-space:nowrap}
+ #network #league tbody td:first-child{max-width:25vw}
+ #network #league td:first-child button{min-height:35px}
+ #forest #estimate strong{font-size:18px}
+ #axis .frow>span:last-child{line-height:1.22}
+}
+@media(max-width:480px){
+ #network #league th:nth-child(2)[rowspan]{width:15%}
+ #network #league tbody td{padding-inline:2px}
+ #network #league tbody td:first-child{padding-left:5px}
+ #mods .es-confidence{display:block}
+}
+@media(max-width:365px){
+ #network #ranks th,#network #ranks td{font-size:11.2px;padding-inline:3px}
+ #ranks .bar{width:32px}
+ #network #league .bound{font-size:9.8px}
+ #network #league th{font-size:10px}
+ #network #league tbody td:first-child{max-width:21vw}
+}
+
+
+#bias #funnel{margin-top:15px}
+#moderator .mod-test{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px 18px;align-items:start;padding:11px 16px}
+#moderator .mod-test>div{justify-self:center;min-width:0}
+#moderator .mod-test strong{font-variant-numeric:tabular-nums;line-height:1.42}
+#moderator .mod-test small{line-height:1.38;margin:0 0 2px}
+#moderator #all-tests th:nth-last-child(-n+2){white-space:nowrap}
+@media(max-width:640px){
+ #moderator .mod-test{gap:5px 9px;padding:10px 9px;grid-template-columns:minmax(0,1fr) auto minmax(0,1.32fr)}
+ #moderator .mod-test>div:first-child{justify-self:start}
+ #moderator .mod-test>div:last-child{justify-self:end}
+ #moderator .mod-test strong{font-size:11.5px}
+}
+@media(max-width:375px){
+ #moderator .mod-test{grid-template-columns:1fr auto;gap:5px 8px;padding:9px 11px}
+ #moderator .mod-test>div:nth-child(2){justify-self:end}
+ #moderator .mod-test>div:last-child{display:flex;gap:6px;grid-column:1/-1;justify-self:start;align-items:baseline}
+}
+#moderator :is(.mod-test small, th) i{font-style:italic;font-weight:400}

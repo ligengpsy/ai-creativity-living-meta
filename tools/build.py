@@ -8,17 +8,17 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = {
-    "index.html": "2cbd143b6c0a297bb4f3a86b6353d130a3927f8ab72e24ca9ccde148e86a4ac7",
-    "styles.css": "2a551c0920f2c6f16606d7262e0e51439848650077ff5dcbb0e68254d1771cfe",
-    "app.js": "52ae745a4dec5bae70b8092fac82ce372752c948ddf4f93cb10947a100266ed4",
+    "index.html": "2b2739bf201739e637aef82df61a1cd33326b35f86a66e07b56e30d8e6aa772c",
+    "styles.css": "e8612260cd19613374a0423a791f99b277a713d819223b8d555a64ffa294c4e4",
+    "app.js": "4226e7d452da8f9974909170f9d95b1f7a54265df62523eda87c329fd96a8a1c",
     "data.json": "adbbec3fc4b0f29a275490136f7d511cf056864dc8fd0715f67d9d9d609902d9",
-    "archive/index.html": "671acd73b0b00d1e7525e5fac7c132879e169779f7022ddf57f27887f950e3b2",
-    "archive/styles.css": "a1684a128185ba1ae76aa257c3879e52c4ec12e66221e0f10949a5fc82b8ec79",
-    "archive/app.js": "4f6f45a7654729c733db1cf899ce0345633ccd11765fbbf3967125548ac6daf8",
+    "archive/index.html": "64772d58f0f29788365d8fbabada372ad7f7e10070e0b9f1f614896f9dc3ecca",
+    "archive/styles.css": "a5ba3b3996104a163ea226c2e69fe89e0a09cfebc48e243440fc27ff9ce7e5c9",
+    "archive/app.js": "a7553054234482c39c21cecd430f6285cdd2f21d1c6aa5e23ebc566c8852705a",
     "archive/data.json": "43dd9511540289440b1b8a51be112875aa79358c6da51f5d26aeec96a2f50dd7",
-    "previous/index.html": "3b1f86b69fb51142c6a96dce0f84a85592e86c308201fb42908b633f07c95715",
-    "previous/styles.css": "2a551c0920f2c6f16606d7262e0e51439848650077ff5dcbb0e68254d1771cfe",
-    "previous/app.js": "2bc0c591728331fca3f2fc1a6937d2fc50b5565d355a0c84fcc4040159bff6cc",
+    "previous/index.html": "c8c84978806c70cff89efa5a8df3fbf85bb06c4152a5abca4c8d727122d0ec2a",
+    "previous/styles.css": "6670bbe9b485acdc8703848031ba80c1082dd02a25084a6d593b1bb323d3686b",
+    "previous/app.js": "f6018f714953f0f85a2ed75522b6b5e46c5c64ce9959027bde78c541298452c3",
     "previous/data.json": "933ea9b06f6e2c82fe7d3eb76a8c0325957d9740b415dc351080fde37d090dd3"
 }
 INVENTORY = set(ASSETS) | {

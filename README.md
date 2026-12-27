@@ -10,7 +10,13 @@ The research synthesis has not been peer reviewed. The analysis includes 25 plan
 
 Each of 21 complete three-arm outcomes contributes three comparisons with a common pooled SD and Hedges correction. Their covariance leaves two nonredundant contrasts per outcome. The network therefore has 489 comparisons and 468 nonredundant contrasts. The direct analyses retain the pairwise effect sizes. REML and cluster-robust CR2 inference use the nonredundant representation of the full model. We verified the estimates by generalized least squares using the full covariance and the corresponding random effects.
 
-Download Network inputs CSV and Covariance CSV from the network section. The latter gives the nonzero upper triangle of the working sampling covariance matrix, including its diagonal. Match the effect IDs, mirror off-diagonal entries and set omitted entries to zero. Both files follow the analysis subset.
+## Using the website
+
+The evidence overview shows publication years and AI tools. Point to a segment or tap it to see its share of papers. Select a segment to open the corresponding paper list. The legend pages list named tools and versions. The ring includes all papers in the selected comparison.
+
+The forest and funnel plots have separate comparison selectors. In Papers, search by author, title, DOI, model or paper ID. The button next to each citation opens the paper’s effect estimates.
+
+The current [data file](data.json) includes network estimates and sampling covariance. The `sampling_covariance` rows give two effect IDs and a value. They contain the nonzero upper triangle, including the diagonal. Mirror off-diagonal entries and set omitted entries to zero.
 
 ## Verify a clean checkout
 

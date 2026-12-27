@@ -8,10 +8,10 @@
 <title>Archive v35 · Creativity &amp; AI · Living network meta-analysis · Research synthesis</title>
 <meta http-equiv="x-dns-prefetch-control" content="off">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="./styles.css?release=35.1">
+<link rel="stylesheet" href="./styles.css?release=36.fig3.named2.compact5">
 </head>
 <body>
-<a class="skip" href="#pooled">Skip to results</a>
+<a class="skip" href="#evidence">Skip to evidence</a>
 <header id="home">
 <h1>Creativity &amp; AI</h1>
 <p class="subtitle">A living network meta‑analysis of creativity</p>
@@ -39,8 +39,8 @@
 <p role="status" id="loading">Loading the research snapshot…</p>
 <noscript>This dashboard requires JavaScript.</noscript>
 <div id="totals" class="stats"></div>
-<p class="date"><span id="checkpoint"></span> &nbsp;·&nbsp; <a id="snapshot-date" href="#updates">27 Dec 2026</a></p>
-<nav hidden aria-label="Sections"><a href="#pooled">Results</a><a href="#network">Network</a><a href="#forest">Forest</a><a href="#moderator">Moderators</a><a href="#bias">Funnel</a><a href="#studies">Papers</a><a href="#trend">History</a><a href="#updates">Screening</a><a href="#methods">Methods</a></nav>
+<p class="date"><span id="checkpoint"></span> &nbsp;·&nbsp; <time id="snapshot-date" datetime="2026-12-27">27 December 2026</time></p>
+<nav hidden aria-label="Sections"><a href="#evidence">Evidence</a><a href="#pooled">Pooled results</a><a href="#network">Network</a><a href="#forest">Forest</a><a href="#moderator">Moderators</a><a href="#bias">Funnel</a><a href="#studies">Papers</a></nav>
 </header>
 <main hidden>
 <div id="filters">
@@ -48,67 +48,42 @@
 <div id="selectors">
 <label>Snapshot<select id="version" aria-label="Snapshot"></select></label>
 <label>Model<select id="model"></select></label>
-<label>Include<select id="subset"><option value="all">All effect sizes</option><option value="three">Three conditions only</option></select></label>
 <label>Comparison<select id="edge"></select></label>
 </div>
 </div>
+<section id="evidence" aria-labelledby="evidence-heading"></section>
 <section id="pooled">
-<h2>Pooled results</h2><p class="caption" id="model-note"></p>
+<h2>Pooled results</h2>
 <div id="results"></div><p class="caption" id="selection" aria-live="polite"></p>
-<div class="actions"><button data-csv="results">Results CSV</button><button id="reset">Reset filters</button></div>
+<div class="actions"><button id="reset">Reset filters</button></div>
 </section>
 <section id="network">
-<h2>Network meta-analysis</h2><p class="caption" id="network-context"></p>
+<h2>Network meta-analysis</h2>
 <div class="twocol"><div id="diagram"></div><div id="ranks"></div></div>
-<div id="league"></div><p id="network-note" class="note"></p>
-<div class="actions"><button data-csv="league">Comparisons CSV</button><button data-csv="rank">P-scores CSV</button><button data-csv="inputs">Network inputs CSV</button></div>
+<div id="league"></div>
+
 </section>
-<section id="forest"><h2>Forest plot</h2><p class="caption" id="forest-context"></p>
-<div id="estimate"></div>
-<div class="actions"><label>Sort by <select id="sort"><option value="g">Effect size</option><option value="name">Paper</option><option value="v">Precision</option></select></label><button data-csv="effects">Direct effects CSV</button></div>
+<section id="forest"><h2>Forest plot</h2><div class="actions plot-select"><label>Comparison
+<select id="forest-edge" aria-label="Forest plot comparison" aria-controls="forest-frame estimate"></select></label></div>
+<div id="estimate" aria-live="polite"></div>
+<div class="actions"><label>Sort by <select id="sort"><option value="g">Effect size</option><option value="name">Paper</option><option value="v">Precision</option></select></label></div>
 <div id="forest-frame"><div id="axis"></div><div id="rows" tabindex="0" aria-label="Individual direct effects"></div><div id="diamond"></div></div>
 <p class="note">Larger squares indicate greater precision.</p>
 </section>
 <section id="moderator"><h2>Moderator analysis</h2>
-<p id="mod-intro" class="caption"></p><div class="actions" id="mod-tools"><label>Moderator <select id="factor"></select></label><button data-csv="moderators">Levels CSV</button><button data-csv="coverage">Coverage CSV</button></div>
+<p id="mod-intro" class="caption"></p><div class="actions" id="mod-tools"><label>Moderator <select id="factor"></select></label></div>
 <div id="mods" aria-live="polite"></div><div id="mod-summary"></div>
 </section>
-<section id="bias"><h2>Funnel plot</h2><p class="caption" id="funnel-context"></p><div id="funnel"></div><p class="note" id="funnel-note"></p></section>
-<section id="studies"><h2>Papers and sources</h2>
-<div class="actions"><input type="search" id="query" placeholder="Title, author, DOI, AI model or paper ID" aria-label="Search papers"><select id="scope" aria-label="Paper comparison"></select><select id="bibsort" aria-label="Sort papers"><option value="author">Author</option><option value="year">Newest first</option><option value="oldest">Oldest first</option><option value="count">Most effects</option></select></div>
-<p class="caption" id="matches" aria-live="polite"></p><div id="refs" class="list" tabindex="0" aria-label="Matching papers"></div>
-<div class="actions"><button data-csv="refs">Matching papers CSV</button><button data-csv="ref_effects">Matching effects CSV</button></div>
-</section>
-<section id="trend"><h2>Version history</h2><p class="caption">Select a published snapshot to open its analysis.</p>
-<div id="history"></div><div class="actions"><button data-csv="history">History CSV</button><a href="../archive/#sensitivity">Archived sensitivity analyses</a></div></section>
-<section id="updates"><h2>Search and screening</h2>
-<p class="caption" id="review-summary"></p>
-<details id="search-details"><summary>Search records · 26 Dec 2026</summary><p id="search-caption"></p>
-<div id="search-log"></div><div class="actions"><button data-csv="searchLog">Search counts CSV</button></div></details>
-<p id="no-log" hidden></p><details id="audit-log" open><summary id="review-heading">Paper decisions</summary>
-<div class="actions"><input type="search" id="review-query" placeholder="Title, author, DOI, AI model or paper ID" aria-label="Search screening records">
-<select id="review-type" aria-label="Included paper comparison"></select></div>
-<p id="review-count" class="caption" aria-live="polite"></p>
-<div id="review-table" class="list"></div><div class="actions"><button data-csv="review">Included studies CSV</button></div></details>
-</section>
-<section id="methods"><h2>Methods</h2><p class="caption"><span id="method-version"></span> · Analysis not peer reviewed</p>
-<p>We compare creative work produced under at least two conditions. Outcomes cover originality, fluency, flexibility, appropriateness, elaboration and overall creativity.</p>
-<dl><dt>Human</dt><dd>People create without generative AI. Conventional tools are allowed.</dd>
-<dt>Human–AI</dt><dd>People develop ideas or outputs with AI support during generation, selection, production or revision.</dd>
-<dt>AI alone</dt><dd>AI produces the assessed work. Standard prompts are allowed, without human selection or editing of the output.</dd></dl>
-<details id="counting"><summary>Counting papers and AI models</summary><p id="paper-counts"></p><p>Each paper counts once in the selected view. Years refer to publication, with the journal issue replacing a linked preprint. Model families reflect generation during the task. Scoring systems and shared display tools are omitted.</p><p id="model-method"></p></details>
-<details><summary>Eligibility and timing</summary><p>We score the creative work produced during the task. Ratings of the work itself can include self-ratings. Team products and comparable historical tasks qualify when the creative units and their precision can be identified. Independent later transfer tests are separate outcomes.</p>
-<p>Raters are combined within a score. Where group summaries are unavailable, standardized differences and sampling variances can be recovered from reported contrasts, tests and sample sizes.</p></details>
-<details><summary>Estimating direct and network effects</summary>
-<p>Positive Hedges’ <i>g</i> favours the first condition. A comparison set links a sample, task and condition structure. All observed pairs enter the direct analyses. The network uses two non-redundant contrasts in a complete three-arm outcome, with a common standardizer and shared-arm covariance. Its human–AI vs AI estimate is the difference between two contrasts with a human reference.</p>
-<p>The three-condition filter keeps comparison sets that contain all three pairings. Some outcomes may contain fewer conditions. Funnel plots use the direct estimate as their centre. P-scores describe relative rank.</p><p id="fit-method"></p></details>
-<details><summary>Moderator tests</summary><p id="mod-method"></p></details>
-<details><summary>Dependence and data checks</summary><div id="audit-method"></div></details>
-<p class="note">Interface reference · <a href="https://auto-analysis.dev/" target="_blank" rel="noreferrer noopener">AutoAnalysis</a></p>
+<section id="bias"><h2>Funnel plot</h2><div class="actions plot-select"><label>Comparison
+<select id="funnel-edge" aria-label="Funnel plot comparison" aria-controls="funnel"></select></label></div><div id="funnel"></div></section>
+<section id="studies"><h2>Papers</h2>
+<div class="actions"><input type="search" id="query" placeholder="Title, author, DOI or AI model" title="Search by title, author, DOI, AI model or paper ID" aria-label="Search papers"><select id="scope" aria-label="Paper comparison"></select><select id="bibsort" aria-label="Sort papers"><option value="author">Author</option><option value="year">Newest first</option><option value="oldest">Oldest first</option><option value="count">Most effects</option></select></div>
+<p class="caption" id="matches" role="status" aria-live="polite"></p><div id="refs" class="list" tabindex="0" aria-label="Matching papers"></div>
+
 </section>
 </main>
 <footer>Creativity &amp; AI · <span id="foot-version"></span> &nbsp; <a href="#home">Back to top ↑</a></footer>
 <dialog id="detail" aria-labelledby="detail-title"><button id="close" aria-label="Close details">×</button><h2 id="detail-title"></h2><div id="detail-body"></div></dialog>
-<script src="./app.js?release=35.1"></script>
+<script src="./app.js?release=36.fig3.named2.compact5"></script>
 </body>
 </html>
