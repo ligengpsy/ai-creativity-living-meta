@@ -1,10 +1,10 @@
 'use strict';
 async function start(){
-const res=await fetch('./data.json?release=35',{credentials:'omit',cache:'no-store',redirect:'error'});
+const res=await fetch('./data.json?release=36',{credentials:'omit',cache:'no-store',redirect:'error'});
 if(!res.ok)throw Error('Unavailable snapshot');
 const bytes=await res.arrayBuffer();
 const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
-if(hash!=='933ea9b06f6e2c82fe7d3eb76a8c0325957d9740b415dc351080fde37d090dd3')throw Error('Snapshot mismatch');
+if(hash!=='adbbec3fc4b0f29a275490136f7d511cf056864dc8fd0715f67d9d9d609902d9')throw Error('Snapshot mismatch');
 const D0=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
 document.querySelector('main').hidden=false;
 document.querySelector('nav').hidden=false;
@@ -25,10 +25,10 @@ const entry=r=>r.doi?doi(r.doi,r.citation):r.source_url?`<a href="${esc(r.source
 const empty=t=>`<p class="empty">${esc(t)}</p>`;
 const label=['Human–AI vs human','AI vs human','Human–AI vs AI'];
 const edgeCodes=['HAI_H','AI_H','HAI_AI'];
-const models={network:'Network · CR2',three_level:'Multilevel · CR2',two_level:'Random effects · CR2',fixed:'Fixed effect · CR2',unweighted:'Unweighted mean · CR2'};
+const models={network:'Full network · CR2',three_level:'Multilevel · CR2',two_level:'Random effects · CR2',fixed:'Fixed effect · CR2',unweighted:'Unweighted mean · CR2'};
 const factors={mod_outcome_family:'Creativity indicator',mod_task_family:'Creative task',mod_domain_breadth:'Domain breadth',mod_design:'Study design',mod_ai_model_family3:'AI model family',mod_collaboration_family4:'Collaboration type',mod_rater_type:'Rater type'};
 const ROOT=D0;
-const versionNames=Object.fromEntries(ROOT.history.map(h=>[h.id,h.id==='v35'?'Current · '+h.reports+' papers':h.id.startsWith('v')?h.id+' · '+h.reports+' papers':h.snapshot]));
+const versionNames=Object.fromEntries(ROOT.history.map(h=>[h.id,h.id==='v36'?'Current · '+h.reports+' papers':h.snapshot]));
 let D,ref;
 const downloads={};
 const lookup=v=>D.cases[v];
@@ -190,7 +190,7 @@ function overview(){
  const title=D===ROOT?v:ROOT.history.find(a=>a.id===v).snapshot;
  $('checkpoint').textContent=title+' · '+(s==='three'?'Three-arm sets':'All comparisons');
  $('context').textContent=`${v} · ${m==='network'?'Network':models[m].split(' ·')[0]} · ${s==='all'?'All':'Three arms'} · ${label[i]}`;
- const expl={network:'Network estimates',three_level:'Multilevel direct estimates',two_level:'Random-effects direct estimates',fixed:'Fixed-effect direct estimates',unweighted:'Unweighted direct means'};
+ const expl={network:'All-contrast network',three_level:'Multilevel direct estimates',two_level:'Random-effects direct estimates',fixed:'Fixed-effect direct estimates',unweighted:'Unweighted direct means'};
  $('model-note').textContent=expl[m]+' · Hedges’ g and 95% CI'+(m==='network'&&z.I2!=null?' · I² '+fmt(z.I2,1)+'%':'');
  out('results',pooled.map((a,j)=>{
   const {n,k}=direct(v,s,j,m);
@@ -202,7 +202,7 @@ function overview(){
  }).join(''));
  const note=s==='three'?'Three-condition studies · ':'';
  $('selection').textContent=note+(m==='network'?'Counts show direct evidence for each comparison.':'Positive values favour the first condition.');
- exportsFor('results',pooled.map((a,j)=>({...a,direct_reports:direct(v,s,j,m).k,direct_effects:direct(v,s,j,m).n,network_reports:z.reports,network_inputs:z.network_effects,count_scope:m==='network'?'full network':'direct comparison',funnel_center:direct(v,s,j,m).estimate,funnel_model:directModel(m)})));
+ exportsFor('results',pooled.map((a,j)=>({...a,direct_reports:direct(v,s,j,m).k,direct_effects:direct(v,s,j,m).n,network_reports:z.reports,network_inputs:z.network_effects,nonredundant_contrasts:z.nonredundant,count_scope:m==='network'?'full network':'direct comparison',funnel_center:direct(v,s,j,m).estimate,funnel_model:directModel(m)})));
 }
 function trend(){
  const hist=ROOT.history;
@@ -211,6 +211,7 @@ function trend(){
 }
 function network(){
  const {v,s,i,m,z,raw}=state,dm=directModel(m);
+ $('paper-counts').textContent=`${s==='three'?'Three-arm sets':'Full dataset'} · ${z.reports} papers contribute ${z.network_effects} comparisons. Each of the ${z.three_arm_outcomes} complete three-arm outcomes supplies three related comparisons. This leaves ${z.nonredundant} nonredundant contrasts. A paper may cover several comparisons.`;
  const sets=D.edges.map(e=>raw.filter(r=>r.edge===e));
  const nodes=['Human-AI','Human','AI-only'],titles=['Human–AI','Human','AI'];
  const pos=[[177,54],[53,182],[301,182]],colors=['#0c8285','#124a76','#a06013'];
@@ -224,19 +225,25 @@ function network(){
   image+=`<g role="button" tabindex="0" data-edge="${j}"><title>${label[j]} · ${num} comparison sets</title>
     <path d="M${x.join(' ')}L${y.join(' ')}" stroke="${i===j?'#127b88':'#a5bfd4'}" stroke-width="${2+8*Math.sqrt(num/Math.max(...sets.map(r=>count(r,'key'))))}"/>
     <rect x="${xp-18}" y="${yp-11}" width="36" height="22" rx="10" fill="white" stroke="#acc5d9"/><text x="${xp}" y="${yp+4}" font-weight="650">${num}</text></g>`;
-  return {comparison:D.edges[j],direct_model:dm,direct_reports:a.k,direct_sets:num,direct_effects:a.n,direct_g:a.estimate,direct_lower:a.lower,direct_upper:a.upper,network_g:b.estimate,network_lower:b.lower,network_upper:b.upper,network_p:b.p,network_df:b.df,network_inputs:z.network_effects};
+  return {comparison:D.edges[j],direct_model:dm,direct_reports:a.k,direct_sets:num,direct_effects:a.n,direct_g:a.estimate,direct_lower:a.lower,direct_upper:a.upper,network_g:b.estimate,network_lower:b.lower,network_upper:b.upper,network_p:b.p,network_df:b.df,network_inputs:z.network_effects,nonredundant_contrasts:z.nonredundant};
  });
  image+=pos.map(([x,y],j)=>`<circle cx="${x}" cy="${y}" r="${bubble[j]}" fill="${colors[j]}"/><text x="${x}" y="${y+5}" style="fill:white;font-size:13px;font-weight:700">${['H+AI','H','AI'][j]}</text><text x="${x}" y="${j===0?14:234}">${titles[j]} · ${nr[j]}</text>`).join('');
  out('diagram',`<svg class="chart" viewBox="0 0 354 250" text-anchor="middle" font-size="13" role="img" aria-label="Direct comparisons and papers by condition">${image}</svg>`);
- const rank=[...z.nodes].sort((a,b)=>a.rank-b.rank).map(r=>({node:r.node,rank:r.rank,rank_score:r.rank_score,reports:nr[nodes.indexOf(r.node)],network_inputs:z.network_effects}));
+ const rank=[...z.nodes].sort((a,b)=>a.rank-b.rank).map(r=>({node:r.node,rank:r.rank,rank_score:r.rank_score,reports:nr[nodes.indexOf(r.node)],network_inputs:z.network_effects,nonredundant_contrasts:z.nonredundant}));
  out('ranks','<h3>Network ranking</h3>'+table(['Condition','Rank','P-score',''],rank.map(r=>[titles[nodes.indexOf(r.node)],r.rank,fmt(r.rank_score),`<span class="bar" style="min-width:50px"><i style="width:${100*r.rank_score}%"></i></span>`]))+'<p class="note">Higher P-scores indicate a higher relative rank.</p>');
- $('network-context').textContent=`${z.network_effects} network inputs from ${z.direct_effects} direct effects · Nodes show papers and edges show comparison sets.`;
+ $('network-context').textContent=`${z.network_effects} comparisons · ${z.nonredundant} nonredundant contrasts · ${z.three_arm_outcomes} complete three-arm outcomes`;
  out('league',table(['Comparison','Direct effects','Direct g [95% CI]','Network g [95% CI]'],league.map((a,j)=>[`<button class="link" data-edge="${j}">${label[j]}</button>`,a.direct_effects,show(direct(v,s,j,m)),show(summary(v,s,j,'network'))]),i));
- $('network-note').textContent='Direct model · '+models[dm]+'. The network estimates human–AI vs AI through the shared human reference.';
+ out('network-note',`Nodes show papers and edges show comparison sets. Direct model · ${esc(models[dm])}. <a href="#network-method">Shared SD and covariance</a>`);
  const base=`creativity_${v}_${s}`;
  exportsFor('rank',context(v,s,rank),base+'_pscores');
  exportsFor('league',context(v,s,league),base+'_'+dm+'_vs_network');
- exportsFor('inputs',context(v,s,raw.filter(x=>x.network).map(x=>({id:x.id,key:x.key,effect:x.effect,edge:x.edge,net_g:x.net_g,net_v:x.net_v,group:x.group,doi:ref.get(x.id).doi}))),base+'_network_inputs');
+ const ids=new Set(raw.map(x=>x.effect));
+ exportsFor('inputs',context(v,s,raw.map(x=>({id:x.id,cluster:x.cluster,key:x.key,effect:x.effect,edge:x.edge,
+  net_g:x.net_g,net_v:x.net_v,group:x.group,direct_g:x.g,direct_v:x.v,common_sd:x.common_sd,
+  common_J:x.common_J,scale:x.common_sd!=null?'Three-arm common SD':'Original direct scale',
+  doi:ref.get(x.id).doi}))),base+'_network_inputs');
+ const entries=D.sampling_covariance.filter(([a,b])=>ids.has(a)&&ids.has(b));
+ exportsFor('covariance',context(v,s,entries.map(([effect_i,effect_j,covariance])=>({effect_i,effect_j,covariance}))),base+'_network_sampling_covariance');
 }
 
 
@@ -248,7 +255,8 @@ function details(x){
  const r=ref.get(x.id);
  const fields=[['Paper ID',r.report_id],['Paper’s generators · selected comparison',paperFields(x.id,x.edge).generators],['Outcome',D.annotations[x.effect]?.outcome],['Location',D.annotations[x.effect]?.locator],['Indicator',x.mod_outcome_family||'Uncoded'],['Task',x.mod_task_family||'Uncoded'],['Design',x.mod_design||'Uncoded'],['Rater',x.mod_rater_type||'Uncoded'],['Domain',x.mod_domain_breadth||'Uncoded'],['Model family · analysis',(x.mod_ai_model_family3||'').replace('Sparse non-LLM/multiple-model category','Non-LLM or multiple models')],['Collaboration',x.mod_collaboration_family4||(x.edge==='AI-only vs Human'?'Not applicable':'Unspecified')],['Comparison',x.edge],['Generating units',D.annotations[x.effect]?.units],['Effect source',D.annotations[x.effect]?.basis],['Set',x.key],['Effect ID',x.effect],
  ['Direct g',`${fmt(x.g)} · sampling variance ${fmt(x.v,7)}`],
- ['Network',x.network?`g = ${fmt(x.net_g)} · sampling variance ${fmt(x.net_v,7)}`:'Direct comparison only'],
+ ['Network g',`${fmt(x.net_g)} · sampling variance ${fmt(x.net_v,7)}`],
+ ['Three-arm scale',x.common_sd==null?'':`Pooled SD ${fmt(x.common_sd,5)} · Hedges correction ${fmt(x.common_J,6)}`],
 ];
  $('detail-title').textContent=r.label;
  out('detail-body',`<p>${entry(r)}</p><dl>${fields.filter(x=>x[1]).map(([title,t])=>`<dt>${title}</dt><dd>${esc(t)}</dd>`).join('')}</dl>`);
@@ -382,8 +390,6 @@ function switchSnapshot(v){
  out('audit-method',current?`<p>${row.reports} papers form ${D.cases[v].all.clusters} analysis clusters. Two papers share recruitment. In Lee, 40 repeated assignments link experiments. The network accounts for shared controls. Participant totals cannot be inferred by summing effect counts.</p>
  <p>Paired designs retain marginal standardization and the original working variances. For Guo, Oruç and C. Yang, each condition has one class. ICC adjustments address precision, while class and condition remain confounded. Other borrowed ICCs cover Gualli, Wang and Rahman. Wu uses a proxy SD. Fisher and Tang use allocation bounds. Altukhova uses a reported p-value threshold.</p>
  <p>The second extraction reconciled source tables, figures and author data. AutoDraw matched pre-drawn graphics and was excluded. One report remains qualitative because the reported sample and test statistics conflict. Independent human double review is pending.</p>`:'<p>Open a paper or effect to see the available source fields for this snapshot. Its identifiers and classifications are specific to that version.</p>');
- const allRows=records(v,'all'), dropped=allRows.filter(x=>!x.network).length;
- $('paper-counts').textContent=`The full dataset contains ${count(allRows)} distinct papers. A paper can contribute to more than one comparison. For ${dropped} three-arm outcomes, the network uses two contrasts against the human group. The third contrast stays in the direct analysis. This gives ${allRows.length} direct effects and ${allRows.length-dropped} network inputs.`;
  $('audit-log').hidden=!D.review.length;$('search-details').hidden=!D.searchLog.length;
  $('no-log').hidden=!!D.review.length;$('no-log').textContent='This archive includes the quantitative bibliography only.';
  $('search-caption').textContent='Targeted searches and citation checks · '+D.searchLog.reduce((n,x)=>n+Number(x.records),0).toLocaleString('en')+' records before deduplication. Monthly validation checks the saved snapshot. New searches run separately.';
@@ -434,10 +440,10 @@ function reportDetail(a,across=false){
 }
 function render(){
  const v=$('version').value,s=$('subset').value,m=$('model').value,i=+$('edge').value;
- if(ROOT.archive_versions.includes(v)){
+ if(v==='v35'||ROOT.archive_versions.includes(v)){
   const query=new URLSearchParams({snapshot:v,model:m,edge:i,subset:s});
   $('version').value=ROOT.versions[0];
-  location.assign('./archive/?'+query);return;
+  location.assign((v==='v35'?'./previous/?':'./archive/?')+query);return;
  }
  if(!state||v!==state.v)switchSnapshot(v);
  const pooled=D.edges.map((_,j)=>summary(v,s,j,m));
@@ -464,6 +470,7 @@ $('reset').onclick=()=>{evidenceScope='all';
 };
 $('close').onclick=()=>$('detail').close();
 document.addEventListener('click',event=>{
+ if(event.target.closest('a[href="#network-method"]'))$('network-method').open=true;
  if(event.target.closest('a[href="#counting"]'))$('counting').open=true;
  const el=event.target.closest('[data-version],[data-primary],[data-edge],[data-ref],[data-csv],[data-detail],[data-count]');
  if(!el)return;
@@ -510,6 +517,7 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}));
  }
 });
+if(['#network-method','#counting'].includes(location.hash))$(location.hash.slice(1)).open=true;
 if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 start().catch(err=>{console.error(err);
