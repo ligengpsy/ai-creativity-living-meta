@@ -887,3 +887,19 @@ dialog{border-radius:6px}
  #evidence .ev-annual .ev-story p{font-size:10px}
 }
 @media(max-width:350px){#evidence .ev-bar-year{font-size:8px}#evidence .ev-overview-pair .ev-model-only .ev-group li{font-size:10.5px}}
+
+/* Both paper lists share the comparison and search. */
+#studies #scope,#updates #review-type{width:13.6em;max-width:100%}
+#review-summary{max-width:none}
+#review-table th:nth-child(2){text-align:left}
+@media(max-width:650px){
+ #studies .actions:has(#query){display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr)}
+ #studies #query{grid-column:1/-1;width:100%}
+ #studies #scope,#studies #bibsort,#updates #review-type{width:100%;max-width:none;font-size:13px;padding:7px 5px}
+ #updates #review-query{width:100%}
+ #evidence .ev-head select{max-width:100%;font-size:13px}
+ #matches,#updates #review-count{line-height:1.65;text-wrap:balance}
+}
+@media(max-width:370px){
+ #studies .actions:has(#query){grid-template-columns:1fr}
+}

@@ -8,10 +8,10 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = {
-    "index.html": "91aeef0da9182a1af1fa6994192205b5a82c39dde2f4cdb52483c20ca4e195f6",
+    "index.html": "8285b27e1cf8b2667788c7ce81ddc981dc30065a11f6241134c754262821885b",
     "data.json": "933ea9b06f6e2c82fe7d3eb76a8c0325957d9740b415dc351080fde37d090dd3",
-    "styles.css": "2422f1721de6159ee28b4826c8d65a86e8a389eed8476e1547742a330ea1416a",
-    "app.js": "93b9d307d09c5a172955a4211675c55643c10a66e1b05919c9d8bf395d267278",
+    "styles.css": "2a551c0920f2c6f16606d7262e0e51439848650077ff5dcbb0e68254d1771cfe",
+    "app.js": "e274571de70099bd547aa5a66f9952138516251263c1882a4f316122738668b9",
     "archive/index.html": "671acd73b0b00d1e7525e5fac7c132879e169779f7022ddf57f27887f950e3b2",
     "archive/data.json": "43dd9511540289440b1b8a51be112875aa79358c6da51f5d26aeec96a2f50dd7",
     "archive/styles.css": "a1684a128185ba1ae76aa257c3879e52c4ec12e66221e0f10949a5fc82b8ec79",
@@ -91,6 +91,10 @@ def validate_current(d):
         require(len(dataset) == 105 and refs == {r["report_id"] for r in dataset}, "Report mismatch.")
     require(sum(d["screening_counts"].values()) == 127 and d["screening_counts"]["quantitative"] == 105,
             "Screening totals changed.")
+    for item in d["review"]:
+        subset = [x for x in d["pool"] if x["id"] == item["report_id"]]
+        require((len(subset),sum(x["network"] for x in subset)) == (item["direct"],item["network"]),
+                "Per-paper counts disagree with the pooled rows.")
     case = d["cases"]["v35"]
     es = {r["effect"] for r in d["pool"]}
     require(len(es) == len(d["pool"]) == 489 and es == set(d["annotations"]) == set(d["coding"])

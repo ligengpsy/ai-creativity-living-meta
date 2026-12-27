@@ -72,6 +72,25 @@ function choose(id,value){
  render();
 }
 let evidenceScope='all';
+const paperOptions='<option value="all">All comparisons</option>'+options(label);
+for(const id of ['scope','review-type'])out(id,paperOptions);
+const decisions=new Map(ROOT.review.map(r=>[r.report_id,r]));
+function scopeChange(event){
+ const el=event.currentTarget,k=el.value;
+ evidenceScope=k==='all'?'all':'edge';
+ if(k!=='all'&&state.i!==+k)choose('edge',k);
+ else {evidenceOverview();references()}
+ if(el.id==='ev-scope')$('ev-scope').focus({preventScroll:true});
+}
+function paperSearch(event){
+ const q=event.currentTarget.value;
+ for(const id of ['query','review-query'])if($(id).value!==q)$(id).value=q;
+ references();
+}
+const units=(n,s)=>n+' '+s+(n===1?'':'s');
+function paperCount(n,base){
+ return n===base?units(n,'paper'):n+' of '+units(base,'paper');
+}
 const paperModel=(id,edge='')=>{
  const a=state.meta.get(id);
  if(!a)return {};
@@ -104,7 +123,7 @@ function evidenceOverview(){
  if(byModel.size && [...byModel.values()].flat().length!==total)throw Error('Incomplete report model labels');
  const max=Math.max(...[...byYear.values()].map(x=>x.length)),step=[1,2,5,10,20,25,50,100,200].find(x=>x>=max/5)||Math.ceil(max/5),cap=step*Math.ceil((max+step*.36)/step), Y=n=>100*n/cap;
  const latest=papers.filter(x=>x.year>=end-1).length;
- const title=`<div class="ev-head"><h2 id="evidence-heading">Evidence overview</h2><p>${total} papers · ${s==='three'?'Three conditions':'All conditions'}</p><select id="ev-scope" aria-label="Overview comparisons"><option value="all">All comparisons</option><option value="edge">${label[i]}</option></select></div>`;
+ const title=`<div class="ev-head"><h2 id="evidence-heading">Evidence overview</h2><p>${paperCount(total,D.review.length)}${s==='three'?' · Three-arm sets':''}</p><select id="ev-scope" aria-label="Overview comparisons">${paperOptions}</select></div>`;
  function record(d,key,group){
   exports.push({version:v,subset:s,comparison:edge||'All comparisons',dimension:d,category:key,reports:group.length,total_reports:total,percent:pct(group.length).slice(0,-1),report_ids:group.map(x=>x.report_id).join('|')})
  }
@@ -127,7 +146,8 @@ function evidenceOverview(){
  });
  const ring=!byModel.size?'':`<div class="ev-breakdown ev-model-only"><div class="ev-group" data-dimension="model"><h3>AI models</h3><div class="ev-donut"><svg aria-hidden="true" viewBox="0 0 100 100"><g fill="none" stroke-width="10.5">${arcs}</g></svg><div class="ev-donut-label" aria-hidden="true"></div></div><ul aria-label="Generator categories">${legend}</ul></div></div>`;
  section.innerHTML=title+`<div class="ev-overview-pair ${ring?'':'years-only'}">${chart}${ring}<div id="ev-cohort" class="ev-cohort" hidden role="region" aria-label="Papers in group"></div></div><div class="actions"><span class="ev-foot">${ring?'Select a year or model for papers.':'Report-level models unavailable in this archive.'} <a href="#counting">Counting rules</a></span><button data-csv="evidence">Overview CSV</button>${ring?'<button data-csv="generators">Models CSV</button>':''}</div>`;
- $('ev-scope').value=evidenceScope;$('ev-scope').onchange=e=>{evidenceScope=e.target.value;evidenceOverview();$('ev-scope').focus({preventScroll:true})};
+ $('ev-scope').value=evidenceScope==='all'?'all':String(i);
+ $('ev-scope').onchange=scopeChange;
  const tags=[...section.querySelectorAll('[data-year]:enabled, [data-group]')],panel=$('ev-cohort');
  const mainName=modelNames.slice().sort((a,b)=>byModel.get(b).length-byModel.get(a).length)[0];
  const legendEls=[...section.querySelectorAll('[data-group]')],paths=[...section.querySelectorAll('.ev-donut g>*')];
@@ -166,9 +186,9 @@ function evidenceOverview(){
 
 function overview(){
  const {v,s,i,m,z,pooled}=state;
- out('totals',[[z.reports,'papers','studies'],[z.direct_effects,'direct effects','forest'],[z.network_effects,'network inputs','network']].map(([x,t,a])=>`<a href="#${a}" data-count="${a}"><strong>${x}</strong>${t}</a>`).join(''));
+ out('totals',[[z.reports,'papers','studies'],[z.direct_effects,'direct effects','forest'],[z.network_effects,'network inputs','network']].map(([x,t,a])=>`<a href="#${a==='forest'?'studies':a}" data-count="${a}"><strong>${x}</strong>${t}</a>`).join(''));
  const title=D===ROOT?v:ROOT.history.find(a=>a.id===v).snapshot;
- $('checkpoint').textContent=title+(s==='three'?' · Three conditions':'');
+ $('checkpoint').textContent=title+' · '+(s==='three'?'Three-arm sets':'All comparisons');
  $('context').textContent=`${v} · ${m==='network'?'Network':models[m].split(' ·')[0]} · ${s==='all'?'All':'Three arms'} · ${label[i]}`;
  const expl={network:'Network estimates',three_level:'Multilevel direct estimates',two_level:'Random-effects direct estimates',fixed:'Fixed-effect direct estimates',unweighted:'Unweighted direct means'};
  $('model-note').textContent=expl[m]+' · Hedges’ g and 95% CI'+(m==='network'&&z.I2!=null?' · I² '+fmt(z.I2,1)+'%':'');
@@ -210,7 +230,7 @@ function network(){
  out('diagram',`<svg class="chart" viewBox="0 0 354 250" text-anchor="middle" font-size="13" role="img" aria-label="Direct comparisons and papers by condition">${image}</svg>`);
  const rank=[...z.nodes].sort((a,b)=>a.rank-b.rank).map(r=>({node:r.node,rank:r.rank,rank_score:r.rank_score,reports:nr[nodes.indexOf(r.node)],network_inputs:z.network_effects}));
  out('ranks','<h3>Network ranking</h3>'+table(['Condition','Rank','P-score',''],rank.map(r=>[titles[nodes.indexOf(r.node)],r.rank,fmt(r.rank_score),`<span class="bar" style="min-width:50px"><i style="width:${100*r.rank_score}%"></i></span>`]))+'<p class="note">Higher P-scores indicate a higher relative rank.</p>');
- $('network-context').textContent='Nodes show papers. Edges show direct comparison sets.';
+ $('network-context').textContent=`${z.network_effects} network inputs from ${z.direct_effects} direct effects · Nodes show papers and edges show comparison sets.`;
  out('league',table(['Comparison','Direct effects','Direct g [95% CI]','Network g [95% CI]'],league.map((a,j)=>[`<button class="link" data-edge="${j}">${label[j]}</button>`,a.direct_effects,show(direct(v,s,j,m)),show(summary(v,s,j,'network'))]),i));
  $('network-note').textContent='Direct model · '+models[dm]+'. The network estimates human–AI vs AI through the shared human reference.';
  const base=`creativity_${v}_${s}`;
@@ -362,18 +382,20 @@ function switchSnapshot(v){
  out('audit-method',current?`<p>${row.reports} papers form ${D.cases[v].all.clusters} analysis clusters. Two papers share recruitment. In Lee, 40 repeated assignments link experiments. The network accounts for shared controls. Participant totals cannot be inferred by summing effect counts.</p>
  <p>Paired designs retain marginal standardization and the original working variances. For Guo, Oruç and C. Yang, each condition has one class. ICC adjustments address precision, while class and condition remain confounded. Other borrowed ICCs cover Gualli, Wang and Rahman. Wu uses a proxy SD. Fisher and Tang use allocation bounds. Altukhova uses a reported p-value threshold.</p>
  <p>The second extraction reconciled source tables, figures and author data. AutoDraw matched pre-drawn graphics and was excluded. One report remains qualitative because the reported sample and test statistics conflict. Independent human double review is pending.</p>`:'<p>Open a paper or effect to see the available source fields for this snapshot. Its identifiers and classifications are specific to that version.</p>');
- $('review-heading').textContent='Quantitative synthesis · '+D.review.length+' papers';
+ const allRows=records(v,'all'), dropped=allRows.filter(x=>!x.network).length;
+ $('paper-counts').textContent=`The full dataset contains ${count(allRows)} distinct papers. A paper can contribute to more than one comparison. For ${dropped} three-arm outcomes, the network uses two contrasts against the human group. The third contrast stays in the direct analysis. This gives ${allRows.length} direct effects and ${allRows.length-dropped} network inputs.`;
  $('audit-log').hidden=!D.review.length;$('search-details').hidden=!D.searchLog.length;
  $('no-log').hidden=!!D.review.length;$('no-log').textContent='This archive includes the quantitative bibliography only.';
  $('search-caption').textContent='Targeted searches and citation checks · '+D.searchLog.reduce((n,x)=>n+Number(x.records),0).toLocaleString('en')+' records before deduplication. Monthly validation checks the saved snapshot. New searches run separately.';
- $('review-type').value='';$('review-query').value='';$('query').value='';
+ $('review-query').value='';$('query').value='';
  updates();
 }
 
 function references(){
  const {v,s,rows,raw}=state;
  const q=$('query').value.trim().toLowerCase().replace(/^https?:\/\/(dx\.)?doi\.org\//,'');
- const all=$('scope').value==='all',r=all?raw:rows;
+ const all=evidenceScope==='all',r=all?raw:rows;
+ $('scope').value=$('review-type').value=all?'all':String(state.i);
  const idset=new Set(r.map(x=>x.id));
  visible=D.refs.filter(a=>idset.has(a.report_id)&&[a.label,a.citation,a.report_id,a.doi,a.year,paperFields(a.report_id,all?'':D.edges[state.i]).generators].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.label.localeCompare(b.label));
  const how=$('bibsort').value,freq=new Map();
@@ -381,7 +403,11 @@ function references(){
  if(how!=='author')visible.sort((x,y)=>how==='count'?freq.get(y.report_id)-freq.get(x.report_id):how==='year'?y.year-x.year:x.year-y.year);
  const found=new Set(visible.map(x=>x.report_id)),selected=r.filter(x=>found.has(x.id));
  const nCites=visible.filter(x=>x.doi).length;
- $('matches').textContent=`${visible.length} of ${idset.size} papers · ${nCites} linked DOI${nCites===1?'':'s'} · ${selected.length} direct effect${selected.length===1?'':'s'}`;
+ const other=visible.filter(x=>!x.doi&&x.source_url).length;
+ const line=[paperCount(visible.length,D.review.length),units(selected.length,'direct effect'),units(nCites,'DOI')];
+ if(other)line.push(units(other,'other link'));
+ if(s==='three')line.unshift('Three-arm sets');
+ $('matches').textContent=$('review-count').textContent=line.join(' · ');
  const grouped=new Map();
  selected.forEach(r=>{if(!grouped.has(r.id))grouped.set(r.id,[]);grouped.get(r.id).push(r)});
  out('refs',visible.map((a,j)=>{
@@ -392,6 +418,8 @@ function references(){
  const name=`creativity_${v}_${s}_${all?'all_comparisons':edgeCodes[state.i]}`;
  exportsFor('refs',context(v,s,visible.map(x=>({...x,...paperFields(x.report_id,all?'':D.edges[state.i]),comparison:all?'All comparisons':state.selected.comparison,effect_count:grouped.get(x.report_id).length}))),name+'_reports');
  exportsFor('ref_effects',effectsCSV(selected),name+'_report_effects');
+ review(grouped,all,name);
+
 }
 function reportDetail(a,across=false){
  const all=across==='all'||(across!=='edge'&&$('scope').value==='all');
@@ -422,14 +450,16 @@ $('version').value=ROOT.versions[0];
 for(const id of ['version','model','subset','edge'])$(id).onchange=render;
 $('sort').onchange=()=>{forest();funnel()};
 $('factor').onchange=moderators;
-$('query').oninput=$('scope').onchange=references;
+$('query').oninput=$('review-query').oninput=paperSearch;
+$('scope').onchange=$('review-type').onchange=scopeChange;
+$('bibsort').onchange=references;
 $('edit').onclick=()=>{
  const open=$('filters').classList.toggle('open');
  $('edit').textContent=open?'Done':'Filters';$('edit').setAttribute('aria-expanded',String(open));
  if(open&&$('filters').getBoundingClientRect().top>innerHeight/2)$('filters').scrollIntoView({block:'start'});
 };
 $('reset').onclick=()=>{evidenceScope='all';
- for(const [id,value] of Object.entries({bibsort:'author',version:ROOT.versions[0],model:'network',edge:'0',subset:'all',scope:'edge',sort:'g',factor:'focal_process',query:''}))$(id).value=value;
+ for(const [id,value] of Object.entries({bibsort:'author',version:ROOT.versions[0],model:'network',edge:'0',subset:'all',scope:'all',sort:'g',factor:'focal_process',query:'','review-query':''}))$(id).value=value;
  render();
 };
 $('close').onclick=()=>$('detail').close();
@@ -441,7 +471,9 @@ document.addEventListener('click',event=>{
  if('version' in a){choose('version',a.version);if(a.version===ROOT.versions[0])$('pooled').scrollIntoView({block:'start'})}
  if('primary' in a){choose('edge',0);$('moderator').scrollIntoView({block:'start'})}
  if('edge' in a){const keep=el.closest('#results');choose('edge',a.edge);if(keep)$('results').querySelector('[data-edge="'+a.edge+'"]').focus({preventScroll:true})}
- if('count' in a&&a.count==='studies'){$('scope').value='all';$('query').value='';references()}
+ if('count' in a&&['studies','forest'].includes(a.count)){
+  evidenceScope='all';$('query').value=$('review-query').value='';evidenceOverview();references();
+ }
  if('csv' in a){const item=downloads[a.csv];csv(item.file,item.rows)}
  if('detail' in a)details(individual[+a.detail]);
  if('ref' in a)reportDetail(visible[+a.ref]);
@@ -452,22 +484,26 @@ addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(()=>{trend()
 
 
 render();
-function review(){
- const q=$('review-query').value.trim().toLowerCase(), k=$('review-type').value;
- const rows=D.review.filter(r=>(!k||D.pool.some(e=>e.id===r.report_id&&e.edge===D.edges[+k]))&&[r.report,r.report_id,r.doi].join(' ').toLowerCase().includes(q));
- const status=r=>'Quantitative';
- $('review-count').textContent=rows.length+' of '+D.review.length+' papers';
- out('review-table',rows.length?table(['Paper','Decision','Basis'],rows.map(r=>[(r.doi?doi(r.doi,r.report):esc(r.report))+'<small>'+esc(r.report_id)+'</small>',status(r)+('<small>'+r.direct+' direct · '+r.network+' network</small>'),esc(r.reason)])):empty('No matching papers.'));
- exportsFor('review',rows.map(r=>({version:$('version').value,...r})),'creativity_'+$('version').value+'_report_decisions');
+function review(grouped,all,name){
+ const {v,s,i}=state;
+ const rows=visible.map(a=>{
+  const r=decisions.get(a.report_id),items=grouped.get(a.report_id);
+  return {version:v,subset:s,comparison:all?'All comparisons':D.edges[i],...r,
+    direct:items.length,network:items.filter(t=>t.network).length,source_url:a.source_url||''};
+ });
+ $('review-heading').textContent='Quantitative synthesis · '+paperCount(rows.length,D.review.length);
+ out('review-table',rows.length?table(['Paper','Contribution','Basis for inclusion'],rows.map((r,j)=>[
+  entry({...visible[j],citation:r.report})+'<small>'+esc(r.report_id)+'</small>',
+  units(r.direct,'direct effect')+(all?'<small>'+units(r.network,'network input')+'</small>':''),
+  esc(r.reason)])):empty('No matches in this selection.'));
+ $('review-table').scrollTop=0;
+ exportsFor('review',rows,name+'_included_papers');
 }
 function updates(){
  const n=D.screening_counts;
- $('review-summary').textContent=n.quantitative+' quantitative · '+n.include+' qualitative only · '+n.exclude+' excluded or merged · '+n.hold+' unresolved';
+ $('review-summary').textContent='Full review · '+Object.values(n).reduce((a,b)=>a+b,0)+' records · '+n.quantitative+' quantitative · '+n.include+' qualitative only · '+n.exclude+' excluded or merged · '+n.hold+' unresolved';
  out('search-log',table(['Source or record type','Hits'],D.searchLog.map(x=>[esc(({PMCchain:'PMC citations',Version:'Version checks'})[x.source]||x.source),x.records])));
  exportsFor('searchLog',D.searchLog.map(r=>({version:$('version').value,...r})),'creativity_'+$('version').value+'_search_20261226');
- $('review-query').oninput=$('review-type').onchange=review;
- $('bibsort').onchange=references;
- review();
 }
 document.addEventListener('keydown',e=>{
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('svg [tabindex="0"]')){
