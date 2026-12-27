@@ -1,4 +1,4 @@
-"""Validate a frozen research snapshot and create a new, four-file Pages artifact."""
+"""Validate a frozen research snapshot and create a new, current and archive Pages artifact."""
 from pathlib import Path
 import argparse
 import hashlib
@@ -8,10 +8,14 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = {
-    "index.html": "35758ba3d81abe5845359077b7ccf9d6808a7056273b1f8ae2573ab8941ff8ec",
-    "styles.css": "a1684a128185ba1ae76aa257c3879e52c4ec12e66221e0f10949a5fc82b8ec79",
-    "app.js": "ae10cc4bfe22744a882f91e768f72d7d75a405c6529b643e9c6ff2ed7a9c997f",
-    "data.json": "43dd9511540289440b1b8a51be112875aa79358c6da51f5d26aeec96a2f50dd7"
+    "index.html": "91aeef0da9182a1af1fa6994192205b5a82c39dde2f4cdb52483c20ca4e195f6",
+    "data.json": "933ea9b06f6e2c82fe7d3eb76a8c0325957d9740b415dc351080fde37d090dd3",
+    "styles.css": "2422f1721de6159ee28b4826c8d65a86e8a389eed8476e1547742a330ea1416a",
+    "app.js": "93b9d307d09c5a172955a4211675c55643c10a66e1b05919c9d8bf395d267278",
+    "archive/index.html": "671acd73b0b00d1e7525e5fac7c132879e169779f7022ddf57f27887f950e3b2",
+    "archive/data.json": "43dd9511540289440b1b8a51be112875aa79358c6da51f5d26aeec96a2f50dd7",
+    "archive/styles.css": "a1684a128185ba1ae76aa257c3879e52c4ec12e66221e0f10949a5fc82b8ec79",
+    "archive/app.js": "4f6f45a7654729c733db1cf899ce0345633ccd11765fbbf3967125548ac6daf8"
 }
 INVENTORY = set(ASSETS) | {
     ".gitignore", ".gitattributes", "tools/build.py", "README.md",
@@ -34,13 +38,13 @@ def inspect_tree():
                     "Linked paths are not allowed.")
             rel = item.relative_to(ROOT).as_posix()
             if name in dirs:
-                require(rel in {".github", ".github/workflows", "tools"}, "Unexpected folder.")
+                require(rel in {".github", ".github/workflows", "tools", "archive"}, "Unexpected folder.")
             else:
                 require(item.is_file() and rel in INVENTORY, "Unexpected file.")
                 files.add(rel)
     require(files == INVENTORY, "Snapshot inventory mismatch.")
 
-def validate(d):
+def validate_archive(d):
     require(set(d) == {"versions","scenarios","cases","edges","refs","pool","packages","risk"},
             "Unrecognized snapshot schema.")
     require(len(d["versions"]) == 7 and len(d["scenarios"]) == 10 and
@@ -74,6 +78,48 @@ def validate(d):
     require((core["reports"],core["direct_effects"],core["network_effects"]) == (126,533,516),
             "Unexpected default snapshot.")
 
+def validate_current(d):
+    require(set(d) == {"cases","refs","pool","annotations","coding","edges","packages","searchLog",
+            "evidence","moderation","versions","history","archive_versions","screening_counts","review"},
+            "Unexpected current snapshot schema.")
+    require(set(d["cases"]) == {"v35"} and d["versions"] == ["v35"]+d["archive_versions"][::-1]
+            and len(d["history"]) == len(d["versions"]) == 8, "Release selection mismatch.")
+    refs = {r["report_id"] for r in d["refs"]}
+    require(len(refs) == len(d["refs"]) == 105 and refs == {r["id"] for r in d["pool"]}
+            and all(x["doi"] or x.get("source_url") for x in d["refs"]), "Check citations.")
+    for dataset in (d["review"], d["evidence"]["v35"]):
+        require(len(dataset) == 105 and refs == {r["report_id"] for r in dataset}, "Report mismatch.")
+    require(sum(d["screening_counts"].values()) == 127 and d["screening_counts"]["quantitative"] == 105,
+            "Screening totals changed.")
+    case = d["cases"]["v35"]
+    es = {r["effect"] for r in d["pool"]}
+    require(len(es) == len(d["pool"]) == 489 and es == set(d["annotations"]) == set(d["coding"])
+            and all(len(i) == 26 for i in d["coding"].values()), "Effect metadata mismatch.")
+    require(set(case["raw"]) == set(range(489)) and len(case["fits"]) == 24 and
+            d["edges"] == ["Human-AI vs Human","AI-only vs Human","Human-AI vs AI-only"],
+            "Unexpected comparison structure.")
+    for scope,expected in (("all",(105,489,468)), ("three",(6,64,43))):
+        z = case[scope]
+        rows = [r for r in d["pool"] if scope == "all" or r["three"]]
+        require(expected == (z["reports"],z["direct_effects"],z["network_effects"]) ==
+                (len({r["id"] for r in rows}),len(rows),sum(r["network"] for r in rows)), "Check counts.")
+        require({r["node"] for r in z["nodes"]} == {"Human-AI","Human","AI-only"} and
+                abs(sum(r["rank_score"] for r in z["nodes"])-1.5)<1e-8, "Unexpected P-scores.")
+        targets = {r["comparison"]: r["estimate"] for r in z["network"]}
+        a,b,c = [targets[e] for e in d["edges"]]
+        require(abs(a-b-c)<1e-9, "Network contrasts disagree.")
+        for i,edge in enumerate(d["edges"]):
+            obs = [r for r in rows if r["edge"] == edge]
+            for model in ("three_level","two_level","fixed","unweighted"):
+                fit = case["fits"][f"{scope}|{i}|{model}"]
+                result = d["packages"]["models"][fit["models"]][0]
+                require(result["n"] == len(obs) and result["k"] == len({r["id"] for r in obs}),
+                        "Direct model sample mismatch.")
+        mod = d["moderation"][scope]
+        require(len(mod) == 26 and sum(r["p"] is not None for r in mod) == (25 if scope=="all" else 3),
+                "Check moderator coverage.")
+
+
 def main():
     arg = argparse.ArgumentParser()
     arg.add_argument("--out", required=True, choices=["_site"])
@@ -83,16 +129,19 @@ def main():
     contents = {key: (ROOT/key).read_bytes() for key in ASSETS}
     for key,expected in ASSETS.items():
         require(hashlib.sha256(contents[key]).hexdigest() == expected, "Reviewed asset changed.")
-    validate(json.loads(contents["data.json"]))
+    validate_archive(json.loads(contents["archive/data.json"]))
+    require(ASSETS["archive/data.json"].encode() in contents["archive/app.js"], "Archive mismatch.")
+    validate_current(json.loads(contents["data.json"]))
     require(ASSETS["data.json"].encode() in contents["app.js"], "Page and data disagree.")
     with tempfile.TemporaryDirectory(dir=ROOT) as folder:
         stage = Path(folder)/"artifact"
         stage.mkdir()
+        (stage/"archive").mkdir()
         for filename,data in contents.items():
             (stage/filename).write_bytes(data)
         require(not target.exists(), "Output already exists.")
         stage.rename(target)
-    print("Verified 16 analysis selections, 384 direct fits and four static assets.")
+    print("Verified 105 papers, 489 effects, 468 network inputs, moderator tests and the separate public archive.")
 
 if __name__ == "__main__":
     main()

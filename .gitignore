@@ -13,3 +13,9 @@
 !/data.json
 !/tools/
 !/tools/build.py
+
+!/archive/
+!/archive/app.js
+!/archive/data.json
+!/archive/styles.css
+!/archive/index.html

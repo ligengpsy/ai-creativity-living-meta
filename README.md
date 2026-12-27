@@ -1,27 +1,20 @@
-# Creativity & AI
+# AI and creativity
 
-**Exploratory research update, not peer reviewed.** This static snapshot is dated 26 December 2026. New literature searches have not started.
+[Open the living meta-analysis](https://ligengpsy.github.io/ai-creativity-living-meta/)
 
-The default network includes 126 reports, 533 observed effect sizes and 516 network inputs. Seven evidence checkpoints and nine additional sensitivity scenarios are available. The separate high-risk table has no effect on the default analysis. The network contrast between people working with AI and AI alone is estimated through a shared human reference.
+The analysis dated 27 December 2026 covers 105 papers, 489 observed effects and 468 network inputs. Three comparisons connect humans, AI and human–AI collaboration. Each network estimate uses the connected evidence. The counts alongside each contrast describe direct evidence.
 
-The report list links to papers and preprints with matched titles and DOIs. Reports without a confirmed citation are represented by codes. Citation availability does not change the estimates. The page loads only the local snapshot. DOI links open when selected.
+The research synthesis has not been peer reviewed. The analysis includes 25 planned moderators and one additional model-family classification. Availability varies by comparison and subset. The archive retains seven earlier published snapshots and their sensitivity analyses. The archive and the current analysis have separate data files.
 
-## Local preview
-
-In a fresh checkout, run the following with Python 3.10+ and Node.js.
+## Verify a clean checkout
 
 ```sh
 python3 -B tools/build.py --out _site
 node --check _site/app.js
-python3 -m http.server 8000 --bind 127.0.0.1 --directory _site
+node --check _site/archive/app.js
+python3 -m http.server --directory _site 8080 --bind 127.0.0.1
 ```
 
-Open `http://127.0.0.1:8000/`. Use localhost or HTTPS so the browser can check the data checksum. The build requires a new output directory and includes exactly four files.
+Open http://127.0.0.1:8080/ in a browser. The build checks the allowed files, asset hashes, report and contrast counts, network estimates, rankings, direct models and moderator coverage. Only the eight static assets under `_site` are served.
 
-## Publication
-
-Use GitHub Actions as the Pages source. Review changes to the entire commit, including the workflows, before publication. Protect the main branch and the github-pages deployment environment.
-
-Pushes and pull requests to `main` validate the snapshot. The monthly job runs the same checks on the first day of each month at 04:17 UTC and can also be run manually. It never retrieves literature, changes data or deploys.
-
-To publish a reviewed snapshot, select **Research snapshot Pages**, select `main` and supply the full 40-character lowercase commit SHA in `approved_sha`. A blank input runs validation only. A different commit or branch cannot pass the publication check. The workflow sends only the four validated assets to Pages.
+Pushes and monthly checks validate the frozen data. They do not run literature searches or publish changes. To publish a reviewed commit, run the Pages workflow manually on main with its full commit SHA in `approved_sha`.
